@@ -853,58 +853,21 @@ async function boot() {
 }
 let waslAccessSetupShown = false;
 async function showLoginAccessSetup() {
+  // Push notifications are optional. Never interrupt login or browsing.
   if (waslAccessSetupShown || !me) return;
   waslAccessSetupShown = true;
-  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
-  if (supported) {
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) return;
-      if (Notification.permission === 'granted' && await enableWASLPush()) return;
-    } catch (e) { console.warn('WASL push status:', e?.message || e); }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || !window.isSecureContext || Notification.permission !== 'granted') return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return;
+    const status = await waslPushInvoke({ action: 'status', endpoint: sub.endpoint });
+    if (!status.subscribed) {
+      await waslPushInvoke({ action: 'subscribe', subscription: sub.toJSON() });
+    }
+  } catch (e) {
+    console.warn('WASL push silent reconciliation:', e?.message || e);
   }
-  const closeModal = modal((sh,close)=>{
-    sh.append(el('h3','','فعّل إشعارات وَصْل'));
-    const description = el('p','mut','حتى توصلك الرسائل وطلبات جهات الاتصال حتى إذا كان التطبيق مغلقاً. ستبقى هذه الرسالة ظاهرة إلى أن يكتمل تفعيل الإشعارات على هذا الجهاز.');
-    description.style.lineHeight = '1.9'; sh.append(description);
-    const status = el('div','mut');
-    status.style.cssText = 'padding:11px 12px;border-radius:12px;background:var(--sf);margin:12px 0;line-height:1.8';
-    const activate = el('button','btn','تفعيل الإشعارات الآن'); activate.type='button';
-    const updateStatus = () => {
-      if (!supported) {
-        status.textContent = 'متصفحك لا يدعم الإشعارات الخارجية أو أن الاتصال ليس HTTPS. افتح وَصْل من Chrome أو ثبّته كتطبيق.';
-        activate.textContent = 'إعادة التحقق';
-      } else if (Notification.permission === 'denied') {
-        status.textContent = 'إذن الإشعارات محظور من المتصفح. افتح إعدادات الموقع واسمح بالإشعارات، ثم اضغط إعادة التحقق.';
-        activate.textContent = 'تحققت — أعد الفحص';
-      } else {
-        status.textContent = 'الإشعارات غير مفعّلة لهذا الحساب على هذا الجهاز.';
-        activate.textContent = 'تفعيل الإشعارات الآن';
-      }
-    };
-    updateStatus();
-    activate.onclick=async()=>{
-      activate.disabled=true; activate.textContent='جارٍ التفعيل…';
-      if (supported && Notification.permission === 'denied') {
-        updateStatus(); activate.disabled=false;
-        toast('اسمح بإشعارات الموقع من إعدادات المتصفح أولاً، ثم أعد الفحص.','err');
-        return;
-      }
-      const ok = supported && await enableWASLPush();
-      if (ok) {
-        toast('تم تفعيل إشعارات وَصْل لهذا الحساب على هذا الجهاز.','ok');
-        close();
-      } else {
-        updateStatus(); activate.disabled=false;
-      }
-    };
-    sh.append(status,activate);
-    sh.append(el('p','mut','ملاحظة: إذا سبق واخترت «حظر»، غيّر إذن الإشعارات من إعدادات المتصفح أولاً.'));
-  },true);
-  // Keep the activation prompt open until the push subscription succeeds.
-  const layer = overlays[overlays.length - 1];
-  if (layer) { layer.onclick = () => {}; layer._close = () => {}; }
 }
 async function checkBan() {
   const { data } = await sb.from('wasl_sanctions').select('*').eq('user_id', me.id).is('lifted_at', null);
@@ -1589,7 +1552,8 @@ async function enableWASLPush() {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: waslB64ToBytes(WASL_VAPID_PUBLIC_KEY) });
     await waslPushInvoke({ action: 'subscribe', subscription: sub.toJSON() });
     const test = await waslPushInvoke({ action: 'test' });
-    toast(Number(test.sent || 0) > 0 ? 'تم تفعيل الإشعارات وإرسال إشعار اختبار لهذا الجهاز.' : 'تم تسجيل اشتراك هذا الجهاز بنجاح.', 'ok');
+    if (Number(test.sent || 0) > 0) toast('تم تسجيل الإشعارات وإرسال إشعار الاختبار.', 'ok');
+    else toast('تم تسجيل الجهاز، لكن السيرفر لم يؤكد إرسال إشعار الاختبار. سنحتاج فحص الإرسال.', 'err');
     return true;
   } catch (e) { console.warn('WASL push enable:', e?.message || e); toast('تعذّر تفعيل الإشعارات. حدّث التطبيق وتأكد من السماح بإشعاراته.', 'err'); return false; }
 }
