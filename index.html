@@ -465,7 +465,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button class="ibtn" id="searchBtn" aria-label="بحث"><svg class="ic"><use href="#i-search"/></svg></button>
       <a class="ibtn hide" id="adminSwitch" href="admin.html" aria-label="لوحة الإدارة" title="لوحة الإدارة" style="text-decoration:none;color:#8db4ff"><svg class="ic"><use href="#i-shield"/></svg></a>
     </div>
-    <div class="searchbar hide" id="searchbar"><input id="q" placeholder="ابحث عن شخص أو محادثة…" autocomplete="off"></div>
+    <div class="searchbar hide" id="searchbar" style="display:flex;align-items:center;gap:8px"><input id="q" placeholder="ابحث عن شخص أو محادثة…" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="hideSearchKeyboard" class="ibtn" aria-label="إخفاء لوحة المفاتيح" title="إخفاء لوحة المفاتيح" style="background:var(--sf2);font-size:20px;line-height:1">⌄</button></div>
     <div class="tabs" id="tabs">
       <button class="tab on" data-t="chats">المحادثات</button>
       <button class="tab" data-t="groups">المجموعات</button>
@@ -1380,7 +1380,9 @@ async function startWith(u) {
   await openChat(c);
 }
 $('q').oninput = renderLists;
-$('searchBtn').onclick = () => { const s = $('searchbar'); s.classList.toggle('hide'); if (!s.classList.contains('hide')) $('q').focus(); else { $('q').value = ''; renderLists(); } };
+$('hideSearchKeyboard').onclick = () => { $('q').blur(); };
+$('q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); $('q').blur(); } });
+$('searchBtn').onclick = () => { const s = $('searchbar'); const closing = !s.classList.contains('hide'); if (closing) $('q').blur(); s.classList.toggle('hide'); if (!s.classList.contains('hide')) $('q').focus(); else { $('q').value = ''; renderLists(); } };
 function newChatSheet() {
   modal((sh, close) => {
     sh.append(el('h3', '', 'محادثة جديدة'));
@@ -3051,7 +3053,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.5';
+const WASL_APP_VERSION = '1.7.6';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
