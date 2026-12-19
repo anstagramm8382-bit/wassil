@@ -1745,11 +1745,15 @@ function userCard(u, onBack) {
     sh.classList.add('public-profile-sheet');
     const bar=el('div','public-profile-bar');
     const back=ibtn('arrow-right','رجوع',()=>{done();if(typeof onBack==='function')onBack();});bar.append(back,el('b','','الملف الشخصي'));sh.append(bar);
-    const hero=el('div','public-profile-hero');
-    if(u.cover_url){const cover=el('img','public-profile-cover');cover.src=pub('wasl-covers',u.cover_url);cover.alt='غلاف الملف الشخصي';hero.append(cover);}
-    const identity=el('div','public-profile-identity');identity.append(avatar(u,82));
-    const meta=el('div');meta.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));identity.append(meta);hero.append(identity);sh.append(hero);
-    const details=el('div','pcard public-profile-details');details.append(el('div','mut','جارٍ تحميل الملف الشخصي…'));sh.append(details);
+    const hero=el('div','public-profile-hero ig-profile-hero');
+    const identity=el('div','public-profile-identity ig-profile-identity');
+    const profileAvatar=avatar(u,96);profileAvatar.classList.add('ig-profile-avatar');identity.append(profileAvatar);
+    const stats=el('div','ig-profile-stats');
+    const followersStat=el('div','ig-profile-stat');const followersNum=el('b','','—');followersStat.append(followersNum,el('span','','متابع'));
+    const followingStat=el('div','ig-profile-stat');const followingNum=el('b','','—');followingStat.append(followingNum,el('span','','يتابع'));
+    stats.append(followersStat,followingStat);identity.append(stats);hero.append(identity);sh.append(hero);
+    if(FOLLOW_OK)followStats(u.id).then(st=>{if(!st||!sh.isConnected)return;followersNum.textContent=nfmt(st.followers);followingNum.textContent=nfmt(st.following);}).catch(()=>{});
+    const details=el('div','pcard public-profile-details ig-profile-details');details.append(el('div','mut','جارٍ تحميل الملف الشخصي…'));sh.append(details);
     const actions=el('div','public-profile-actions');sh.append(actions);
     if(u.id!==me.id){
       const msg=el('button','btn','مراسلة');msg.type='button';msg.onclick=()=>{done();startWith(u);};actions.append(msg);
@@ -1777,11 +1781,11 @@ function userCard(u, onBack) {
     sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,cover_url,is_verified,friend_id,bio,website_url,location_text').eq('id',u.id).maybeSingle().then(({data,error})=>{
       if(!sh.isConnected)return;details.replaceChildren();
       if(error||!data){details.append(el('div','mut','تعذّر تحميل معلومات هذا الحساب حالياً.'));return;}
-      u={...u,...data};identity.replaceChildren(avatar(u,82));const info=el('div');info.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));identity.append(info);
-      if(u.bio)details.append(el('p','',u.bio));else details.append(el('div','mut','لا توجد نبذة تعريفية.'));
-      if(u.location_text)details.append(el('div','profile-meta','📍 '+u.location_text));
-      if(u.website_url){const link=el('a','profile-link','زيارة الموقع ↗');link.href=u.website_url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
-      details.append(el('div','mut','عضو في وَصْل'));
+      u={...u,...data};profileAvatar.replaceWith(avatar(u,96));const avatarNode=identity.querySelector('.av');if(avatarNode)avatarNode.classList.add('ig-profile-avatar');
+      details.append(nameNode(dispName(u),u.is_verified),el('div','pv ig-profile-username',publicIdentifier(u)));
+      if(u.bio)details.append(el('p','ig-profile-bio',u.bio));else details.append(el('div','mut','لا توجد نبذة تعريفية.'));
+      if(u.location_text)details.append(el('div','profile-meta ig-profile-meta','📍 '+u.location_text));
+      if(u.website_url){const link=el('a','profile-link ig-profile-link','زيارة الموقع ↗');link.href=u.website_url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
     }).catch(()=>{if(sh.isConnected)details.replaceChildren(el('div','mut','تعذّر تحميل الملف الشخصي.'));});
   },true);
   const overlay=overlays[overlays.length-1];if(overlay)overlay.classList.add('public-profile-overlay');
@@ -3123,7 +3127,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.8.0';
+const WASL_APP_VERSION = '1.8.1';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3574,6 +3578,29 @@ $('forgotpw').onclick = openPasswordReset;
 @media(prefers-reduced-motion:reduce){.wasl-featured-suggestion,.wasl-featured-suggestion:before{animation:none!important}}
 </style>
 
+
+<style id="wasl-instagram-profile-v181">
+.public-profile-overlay .public-profile-sheet{background:var(--bg)!important}
+.public-profile-bar{min-height:52px;padding:8px 2px!important}
+.public-profile-bar b{font-size:16px;letter-spacing:.1px}
+.ig-profile-hero{margin:8px 0 0!important}
+.ig-profile-identity{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 2px 12px!important}
+.ig-profile-avatar{width:96px!important;height:96px!important;flex:0 0 96px;border:3px solid var(--bg)!important;outline:2px solid var(--pri);outline-offset:2px}
+.ig-profile-stats{display:flex;align-items:center;justify-content:space-around;gap:12px;flex:1;text-align:center}
+.ig-profile-stat{display:flex;flex-direction:column;gap:3px;min-width:62px}
+.ig-profile-stat b{font-size:19px;font-weight:850;color:var(--tx);font-variant-numeric:tabular-nums}
+.ig-profile-stat span{font-size:12px;color:var(--mut);white-space:nowrap}
+.ig-profile-details{background:transparent!important;border:0!important;box-shadow:none!important;padding:6px 2px 10px!important;margin:0!important;min-height:0!important}
+.ig-profile-details>.nm{font-size:15px;font-weight:800;margin-bottom:3px}
+.ig-profile-username{font-size:12px;margin:0 0 8px}
+.ig-profile-bio{font-size:14px;line-height:1.75;white-space:pre-wrap;margin:5px 0 8px;color:var(--tx)}
+.ig-profile-meta,.ig-profile-link{font-size:13px;margin-top:5px}
+.public-profile-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 20px!important}
+.public-profile-actions .btn{min-height:42px;border-radius:11px;font-size:13px;font-weight:750;padding:9px 10px}
+.public-profile-actions .btn:first-child{background:var(--pri);color:#fff}
+@media(max-width:380px){.ig-profile-avatar{width:82px!important;height:82px!important;flex-basis:82px}.ig-profile-stat b{font-size:17px}.ig-profile-stat span{font-size:11px}.ig-profile-identity{gap:10px}}
+@media(min-width:700px){.ig-profile-identity{justify-content:flex-start;gap:46px;padding:26px 22px 16px!important}.ig-profile-stats{max-width:360px}.ig-profile-details{padding-inline:22px!important}.public-profile-actions{max-width:560px;margin-inline:22px!important}}
+</style>
 </body>
 </html>
 
