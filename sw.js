@@ -1,5 +1,5 @@
 // WASL service worker — network-first لملفات التطبيق، ولا يُخزَّن أي طلب إلى Supabase/API/Storage.
-const VERSION = 'wasl-v100-release-185';
+const VERSION = 'wasl-v100-release-186';
 const SHELL = ['./', 'index.html', 'admin.html', 'config.js', 'wasl-theme.js', 'wasl-v2.css', 'wasl-tg.css', 'wasl-glass.css', 'dev-ali.jpg', 'wasl-admin-v2.css', 'manifest.json', 'app-version.json', 'logo.png', 'logo-96.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'logo.svg', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('wasl-') && x !== VERSION).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
