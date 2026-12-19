@@ -977,13 +977,34 @@ async function getIceServers(){
   const base=(typeof WASL_ICE_SERVERS!=='undefined'&&WASL_ICE_SERVERS.length)?WASL_ICE_SERVERS:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}];
   if(iceCache&&iceCache.exp>Date.now())return iceCache.list;
   if(iceCache&&iceCache.noneUntil>Date.now())return base;
+
+  // Metered returns the complete ICE array (UDP/TCP/TLS); its credential-scoped API key is safe for client use.
+  try{
+    if(typeof WASL_METERED_API_KEY!=='undefined'&&WASL_METERED_API_KEY&&typeof WASL_METERED_DOMAIN!=='undefined'){
+      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),7000);
+      const url=WASL_METERED_DOMAIN+'/api/v1/turn/credentials?apiKey='+encodeURIComponent(WASL_METERED_API_KEY)+'&region=middle_east';
+      const r=await fetch(url,{method:'GET',cache:'no-store',signal:ctl.signal});clearTimeout(to);
+      if(r.ok){
+        const list=await r.json();
+        if(Array.isArray(list)&&list.some(s=>String(s.urls||'').startsWith('turn:')||String(s.urls||'').startsWith('turns:'))){
+          const ice=[...base.filter(s=>String(s.urls).startsWith('stun')), ...list];
+          iceCache={list:ice,exp:Date.now()+45*60*1000};
+          return ice;
+        }
+      }
+    }
+  }catch(e){console.warn('Metered TURN unavailable; trying configured fallback',e);}
+
+  // Preserve the existing authenticated Edge Function fallback without changing Supabase data or settings.
   try{
     const {data:{session}}=await sb.auth.getSession();
-    const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),3000);
-    const r=await fetch(SUPABASE_URL+'/functions/v1/wasl-turn',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});clearTimeout(to);
-    if(r.ok){const j=await r.json();if(j.iceServers?.length){const list=[...base.filter(s=>String(s.urls).startsWith('stun')),...j.iceServers];iceCache={list,exp:Date.now()+Math.max(60,(j.ttl||3600)-300)*1000};return list;}}
+    if(session?.access_token){
+      const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),3000);
+      const r=await fetch(SUPABASE_URL+'/functions/v1/wasl-turn',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:'{}',signal:ctl.signal});clearTimeout(to);
+      if(r.ok){const j=await r.json();if(j.iceServers?.length){const list=[...base.filter(s=>String(s.urls).startsWith('stun')),...j.iceServers];iceCache={list,exp:Date.now()+Math.max(60,(j.ttl||3600)-300)*1000};return list;}}
+    }
   }catch(_){}
-  iceCache={noneUntil:Date.now()+300000};return base;
+  iceCache={noneUntil:Date.now()+60000};return base;
 }
 async function makePeer(c){
  const servers=await getIceServers();
