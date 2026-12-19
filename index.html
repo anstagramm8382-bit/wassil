@@ -619,7 +619,7 @@ function hydrateAvatar(node, bucket, path) {
   if (!node || !path) return;
   const key = bucket + '/' + path;
   const apply = url => {
-    if (!url || !node.isConnected) return;
+    if (!url) return;
     node.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
     node.style.backgroundSize = 'cover';
     node.style.backgroundPosition = 'center';
@@ -3040,7 +3040,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.6.7';
+const WASL_APP_VERSION = '1.6.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
