@@ -3111,10 +3111,10 @@ async function waslApplyUpdate(version, button, status) {
     if (!navigator.onLine) throw new Error('الجهاز غير متصل بالإنترنت حالياً');
     const published = await waslReadPublishedHtmlVersion();
     if (waslIsNewer(version, published)) {
-      waslIgnoreUpdate(version);
-      if (status) status.textContent = 'التحديث معلَن لكنه لم يُنشر بالكامل بعد؛ النسخة المنشورة حالياً ' + published + '. راح نعيد الفحص عند فتح التطبيق لاحقاً.';
-      button.textContent = 'متابعة إلى التطبيق'; button.disabled = false;
-      button.onclick = () => { waslUpdateNotice?.remove(); waslUpdateNotice = null; toast('راح نعيد فحص التحديث عند فتح التطبيق مرة ثانية','ok'); };
+      if (status) status.textContent = 'التحديث لم يكتمل نشره بعد؛ النسخة المنشورة حالياً ' + published + '. لن تتمكن من استخدام التطبيق قبل اكتمال التحديث. أعد المحاولة بعد لحظات.';
+      button.textContent = 'إعادة فحص التحديث';
+      button.disabled = false;
+      button.onclick = () => waslApplyUpdate(version, button, status);
       return;
     }
     button.textContent = 'جارٍ تحديث ملفات التطبيق…';
@@ -3136,7 +3136,7 @@ async function waslApplyUpdate(version, button, status) {
 }
 function waslRequireUpdate(info) {
   const version = String(info.version || 'نسخة جديدة');
-  if (waslUpdateNotice || waslUpdateIgnored(version)) return;
+  if (waslUpdateNotice) return;
   const layer = document.createElement('div');
   layer.id = 'waslMandatoryUpdate';
   layer.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(5,10,22,.97);display:grid;place-items:center;padding:22px;direction:rtl;font-family:inherit;color:#fff';
@@ -3149,9 +3149,7 @@ function waslRequireUpdate(info) {
   const status = document.createElement('p'); status.style.cssText = 'font-size:12px;color:#f5c978;line-height:1.8;min-height:22px';
   const b = document.createElement('button'); b.type = 'button'; b.textContent = 'تحديث التطبيق الآن'; b.style.cssText = 'width:100%;padding:14px;border:0;border-radius:12px;background:#16a6c5;color:#fff;font-weight:700;font-size:16px;cursor:pointer';
   b.onclick = () => waslApplyUpdate(version, b, status);
-  const later = document.createElement('button'); later.type = 'button'; later.textContent = 'المتابعة بدون تحديث حالياً'; later.style.cssText = 'width:100%;padding:11px;margin-top:9px;border:1px solid #52677c;border-radius:12px;background:transparent;color:#d5e0ec;font-weight:600;cursor:pointer';
-  later.onclick = () => { waslIgnoreUpdate(version); layer.remove(); waslUpdateNotice = null; };
-  card.append(h, p, note, status, b, later); layer.append(card); document.body.append(layer); waslUpdateNotice = layer;
+  card.append(h, p, note, status, b); layer.append(card); document.body.append(layer); waslUpdateNotice = layer;
   try {
     const seen = localStorage.getItem('wasl-update-notified');
     if (seen !== version) {
@@ -3167,7 +3165,7 @@ async function waslCheckForUpdate() {
     const r = await fetch('app-version.json?check=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
     if (!r.ok) return;
     const info = await r.json();
-    if (info && waslIsNewer(info.version, WASL_APP_VERSION) && !waslUpdateIgnored(info.version)) waslRequireUpdate(info);
+    if (info && waslIsNewer(info.version, WASL_APP_VERSION)) waslRequireUpdate(info);
   } catch (_) {} finally { waslUpdateCheckBusy = false; }
 }
 waslCheckForUpdate();
