@@ -398,11 +398,21 @@ const VIEWS = {
     let t = 0, seq = 0; const load = async () => {
       const id = ++seq, v = q.value.trim().replace(/^@/, '').replace(/[%,()*\\]/g, ''); let qq = sb.from('wasl_profiles').select('*').order('created_at', { ascending: false }).limit(60); if (v) qq = qq.or((/^[a-zA-Z0-9._-]{1,32}$/.test(v) ? `friend_id.eq.${v},` : '') + `username.ilike.${v}%,display_name.ilike.%${v}%`);
       const { data, error } = await qq; if (id !== seq) return; if (error) return box.replaceChildren(el('div', 'empty', fe(error)));
-      if (!data?.length) return box.replaceChildren(el('div', 'empty', 'لا توجد نتائج'));
-      const ids = data.map(u => u.id);
+      let users = [...(data || [])];
+      // Pin the signed-in administrator at the top of the full users list.
+      if (!v && me?.id) {
+        let own = users.find(u => u.id === me.id);
+        if (!own) { const { data: selfProfile } = await sb.from('wasl_profiles').select('*').eq('id', me.id).maybeSingle(); own = selfProfile || null; }
+        if (id !== seq) return;
+        if (own) users = [own, ...users.filter(u => u.id !== me.id)];
+      } else if (me?.id) {
+        users.sort((a, b) => a.id === me.id ? -1 : b.id === me.id ? 1 : 0);
+      }
+      if (!users.length) return box.replaceChildren(el('div', 'empty', 'لا توجد نتائج'));
+      const ids = users.map(u => u.id);
       const [{ data: sn }, { data: rl }] = await Promise.all([sb.from('wasl_sanctions').select('*').in('user_id', ids).is('lifted_at', null), sb.from('wasl_admin_roles').select('user_id,role').in('user_id', ids)]);
       if (id !== seq) return; const roles = new Map((rl || []).map(r => [r.user_id, r.role]));
-      const g = el('div', 'ucards'); data.forEach(u => g.append(ucard(u, { sn: (sn || []).filter(s => s.user_id === u.id && (!s.until || new Date(s.until) > new Date())), role: roles.get(u.id) || null, reload: load })));
+      const g = el('div', 'ucards'); users.forEach(u => g.append(ucard(u, { sn: (sn || []).filter(s => s.user_id === u.id && (!s.until || new Date(s.until) > new Date())), role: roles.get(u.id) || null, reload: load })));
       box.replaceChildren(g);
     };
     q.oninput = () => { clearTimeout(t); t = setTimeout(load, 280); }; await load(); return w;
