@@ -586,6 +586,15 @@ async function compactImageFile(file) {
 const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
 const pub = (b, p) => p ? sb.storage.from(b).getPublicUrl(p).data.publicUrl : '';
 const sigCache = new Map();
+function hydrateAvatar(node, bucket, path) {
+  if (!node || !path) return;
+  const apply = url => { if (url) { node.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")'; node.style.backgroundSize = 'cover'; node.style.backgroundPosition = 'center'; node.textContent = ''; } };
+  const publicUrl = pub(bucket, path);
+  const probe = new Image();
+  probe.onload = () => apply(publicUrl);
+  probe.onerror = async () => { try { const url = await signed(bucket, path); if (url) { const check = new Image(); check.onload = () => apply(url); check.src = url; } } catch (_) {} };
+  probe.src = publicUrl;
+}
 async function signed(b, p) {
   const k = b + '/' + p, c = sigCache.get(k); if (c && c.exp > Date.now()) return c.url;
   const { data } = await sb.storage.from(b).createSignedUrl(p, 3600); const url = data?.signedUrl;
@@ -605,11 +614,8 @@ function avatar(p, px, online) {
   const nm = (p.display_name || p.username || p.name || '?').replace(/^@/, '');
   let h = 0; for (const ch of nm) h = (h * 31 + ch.codePointAt(0)) >>> 0;
   const a = el('div', 'av c' + (1 + h % 5)); a.style.width = a.style.height = px + 'px'; a.style.fontSize = Math.round(px * .42) + 'px';
-  if (p.avatar_url) {
-    a.style.backgroundImage = 'url("' + pub('wasl-avatars', p.avatar_url) + '")';
-    a.style.backgroundSize = 'cover'; a.style.backgroundPosition = 'center';
-    a.textContent = '';
-  } else a.textContent = [...nm][0] || '?';
+  a.textContent = [...nm][0] || '?';
+  if (p.avatar_url) hydrateAvatar(a, 'wasl-avatars', p.avatar_url);
   if (online) a.append(el('i', 'dot'));
   return a;
 }
