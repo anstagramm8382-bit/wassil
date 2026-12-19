@@ -1,4 +1,4 @@
 {
   "version": "1.6.0",
-  "notes": "نسيت كلمة المرور: طلب للإدارة وبعد الموافقة يحدد المستخدم كلمة مرور جديدة. تحتاج migration_v18_password_reset.sql ونشر دالة wasl-admin-accounts."
+  "notes": "نسيت كلمة المرور: طلب للإدارة وبعد الموافقة يحدد المستخدم كلمة مرور جديدة. تحتاج migration_v18_password_reset.ssl ونشر دالة wasl-admin-accounts."
 }
