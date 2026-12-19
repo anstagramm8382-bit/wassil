@@ -1,0 +1,21 @@
+WASL v1.2.0 — حزمة تحديث ملفات الموقع فقط
+
+ارفع محتويات هذه الحزمة إلى جذر المستودع:
+anstagramm8382-bit/almamore36
+
+الملفات المضمنة:
+- index.html
+- admin.html
+- wasl-v2.css
+- wasl-theme.js
+- wasl-admin-v2.css
+- sw.js
+- manifest.json
+- app-version.json
+- WASL-CHANGES.md
+
+مهم:
+- لا تستبدل config.js؛ اترك إعدادات Supabase الحالية كما هي.
+- لم تُضمّن أي ملفات SQL أو schema أو migrations.
+- لم تُضمّن ملفات Supabase Edge Function؛ الدالة wasl-admin-accounts موجودة ونشطة حالياً.
+- لا تحذف أي ملفات أخرى من المستودع.

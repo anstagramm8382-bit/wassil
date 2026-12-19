@@ -1,0 +1,195 @@
+/* WASL — واجهة بأسلوب تلغرام: شريط سفلي عائم، بحث دائم، تبويبات كبسولة، قائمة محادثات واسعة */
+:root{--tg-bg:#151a28;--tg-sf:#272c40;--tg-sf2:#343a52;--tg-nav:#1d2234;--tg-pv:#4cc4d8}
+html,body,#app,#side,#chat,.page,.cempty{background:var(--tg-bg)}
+
+/* الشريط العلوي */
+#side .topbar{background:transparent;border:0;padding-top:calc(10px + var(--safe-t))}
+#side #searchBtn{display:none}
+
+/* البحث ظاهر دائماً */
+#side #searchbar,#side #searchbar.hide{display:block!important;background:transparent;border:0;padding:4px 14px 10px}
+#side #searchbar input{width:100%;height:48px;border:0;border-radius:24px;background:#2a3044;color:#fff;padding:0 20px;font-size:16px}
+#side #searchbar input::placeholder{color:#7f8aa6}
+
+/* التبويبات على شكل كبسولات */
+#side .tabs{margin:0 14px 6px;padding:5px;gap:4px;border:0;border-radius:28px;background:#0e1220}
+#side .tab{padding:10px 6px;border-radius:22px;color:#cfd6e6;font-size:15px}
+#side .tab.on{background:var(--tg-sf2);color:#fff}
+#side .tab.on:after{display:none}
+
+/* صفوف المحادثات */
+#side .item,#side .item:hover{background:transparent;border:0;padding:10px 16px;gap:14px}
+#side .item.on,#side .item:active{background:#ffffff0f}
+#side .item .av{width:58px!important;height:58px!important}
+#side .nm{font-size:17px;font-weight:800}
+#side .pv{color:var(--tg-pv);font-size:15px}
+#side .tm{font-size:13px;color:#9aa5bf}
+#side .item .tm.u{color:var(--tg-pv)}
+
+/* زر جديد: دائرة بيضاء فوق الشريط */
+#side .fab{background:#fff;color:#151a28;box-shadow:0 8px 22px #0009;bottom:calc(92px + var(--safe-b))}
+
+/* الشريط السفلي العائم */
+#side .bnav{margin:0 12px calc(10px + var(--safe-b));padding:6px;gap:2px;border:0;border-radius:32px;background:var(--tg-nav);box-shadow:0 8px 26px #000a}
+#side .bnav button{border-radius:26px;padding:8px 4px 7px;color:#d6dcec;font-size:12.5px;font-weight:600}
+#side .bnav button.on{background:var(--tg-sf2);color:#fff}
+#side .pane{padding-bottom:110px}
+#side .page{padding-bottom:110px}
+
+/* البطاقات في الملف الشخصي والإعدادات */
+.pcard{background:var(--tg-sf);border:0;border-radius:26px}
+.pcard.danger{background:#3a1f2c}
+
+/* نافذة عن التطبيق */
+.sheet.about{text-align:center;max-height:86vh;overflow:auto}
+.about-logo{width:84px;height:84px;border-radius:22px;margin:4px auto 8px;display:block}
+.about-name{font-size:28px;margin:0}
+.about-tag{margin:2px 0 14px;color:#4cc4d8;font-weight:700}
+.about-card{background:#272c40;border-radius:22px;padding:14px 16px;margin:10px 0;text-align:start}
+.about-card h4{margin:0 0 6px;font-size:15px}
+.about-card p{margin:0;line-height:1.8;font-size:14.5px}
+.about-card ul{margin:0;padding-inline-start:20px;line-height:2;font-size:14.5px}
+.about-card.dev{text-align:center}
+.about-dev{display:block;font-size:22px;margin:2px 0 4px}
+.about-ver{margin:10px 0 12px;font-size:13px}
+
+/* صفحة الترحيب (تظهر مرة واحدة فقط عند أول دخول) */
+html.wl-open,html.wl-open body{overflow:hidden}
+#welcome{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:radial-gradient(520px 420px at 85% 8%,#1abcd133,transparent 65%),radial-gradient(480px 400px at 5% 95%,#5effef1f,transparent 65%),#101524;color:#fff;padding:calc(18px + env(safe-area-inset-top,0px)) 22px calc(22px + env(safe-area-inset-bottom,0px));transition:opacity .35s,transform .35s;overflow:auto}
+#welcome[hidden]{display:none}
+#welcome.out{opacity:0;transform:scale(1.02);pointer-events:none}
+#welcome .wl-dev{align-self:flex-start;direction:rtl;text-align:center;width:112px}
+#welcome .wl-frame{width:104px;height:104px;margin:0 auto 6px;padding:4px;border-radius:32px;background:linear-gradient(135deg,#1abcd1,#5effef);box-shadow:0 10px 28px #1abcd144}
+#welcome .wl-frame img{width:100%;height:100%;display:block;border-radius:28px;object-fit:cover;border:3px solid #101524}
+#welcome .wl-dev b{display:block;font-size:15px}
+#welcome .wl-dev small{color:#9fb0cf;font-size:12.5px}
+#welcome .wl-body{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;max-width:460px;width:100%;margin:0 auto;padding:18px 0}
+#welcome .wl-logo{width:72px;height:72px;border-radius:20px;margin-bottom:10px}
+#welcome h1{font-size:40px;margin:0;line-height:1.2}
+#welcome .wl-tag{margin:6px 0 16px;color:#5effef;font-weight:800;font-size:17px}
+#welcome .wl-idea{margin:0;color:#dbe3f2;line-height:2;font-size:16px}
+#welcome .wl-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:20px}
+#welcome .wl-chips span{background:#272c40;border-radius:18px;padding:7px 14px;font-size:13.5px;color:#cfd8ea}
+#welcome .wl-go{width:100%;max-width:460px;margin:0 auto;height:54px;border:0;border-radius:27px;background:linear-gradient(135deg,#1abcd1,#5effef);color:#042127;font-size:17px;font-weight:800;font-family:inherit}
+#welcome .wl-go:active{transform:scale(.98)}
+#welcome{direction:ltr}#welcome .wl-body{direction:rtl}#welcome .wl-go{direction:rtl}
+
+/* إصلاحات الفحص الشامل */
+#side .bnav button{white-space:nowrap;font-size:11.5px;letter-spacing:0;padding-inline:2px;min-width:0}
+@media(max-width:380px){#side .bnav button{font-size:10.5px}}
+#side .fab{inset-inline-start:auto;left:16px}
+.item:after{inset-inline-start:92px;opacity:.22}
+@media(max-height:620px){#welcome .wl-body{padding:8px 0}#welcome .wl-idea{font-size:14.5px;line-height:1.8}#welcome .wl-logo{width:56px;height:56px}#welcome h1{font-size:32px}}
+
+#side .fab{border-radius:50%}
+.chead .call-head-btn{font-size:inherit}
+#welcome .wl-go{position:sticky;bottom:0;flex:none;margin-top:8px;box-shadow:0 -10px 18px #101524}
+@media(max-height:620px){#welcome .wl-frame{width:80px;height:80px;border-radius:26px}#welcome .wl-frame img{border-radius:22px}#welcome .wl-dev{width:96px}}
+#auth input::placeholder{font-size:14px}
+.sheet.about{padding-bottom:22px}
+
+
+/* WASL 1.2.4 — Telegram-inspired personal profile */
+#p-prof{background:var(--tg-bg)}
+#p-prof .pcover{height:172px;border-radius:0 0 24px 24px;background:linear-gradient(135deg,#253b73,#354c8d 48%,#202d52);background-position:center;background-size:cover;position:relative;overflow:hidden}
+#p-prof .pcover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#07132608,#07132666)}
+#p-prof .pbody{max-width:900px;margin:0 auto;padding:0 16px 28px;position:relative}
+#p-prof .profile-hero{display:flex;flex-direction:column;align-items:center;text-align:center;margin:-62px auto 20px;position:relative;z-index:1;padding:0 8px 18px;max-width:620px}
+#p-prof .profile-avatar-ring{width:124px;height:124px;padding:5px;border-radius:50%;background:var(--tg-bg);box-shadow:0 5px 22px #0005;display:grid;place-items:center;margin-bottom:8px}
+#p-prof .profile-avatar-ring .av{width:114px!important;height:114px!important;border:0!important;font-size:36px}
+#p-prof .profile-display-name{max-width:100%;min-width:0;margin:0 auto 3px;display:flex;justify-content:center;align-items:center;text-align:center}
+#p-prof .profile-display-name .nm{font-size:24px!important;font-weight:800;white-space:normal;overflow-wrap:anywhere;justify-content:center}
+#p-prof .profile-joined{font-size:12px;margin:5px 0 10px}
+#p-prof .profile-bio{max-width:520px;margin:6px auto 8px;color:#d6deed;line-height:1.85;overflow-wrap:anywhere}
+#p-prof .profile-meta,#p-prof .profile-link{margin:3px auto;max-width:100%;overflow-wrap:anywhere}
+#p-prof .uid-card{width:auto;max-width:min(100%,220px);min-width:0;margin:7px auto 2px;padding:5px 13px;border-radius:20px;background:#ffffff0b;border:1px solid #ffffff20;box-shadow:none;display:flex;align-items:center;justify-content:center}
+#p-prof .uid-top,#p-prof .uid-foot{display:none!important}
+#p-prof .uid-value{font-size:14px;line-height:1.45;letter-spacing:.35px;white-space:normal;overflow-wrap:anywhere;text-align:center}
+#p-prof .profile-hero-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:15px;width:100%}
+#p-prof .profile-action{min-height:42px;padding:9px 18px;border-radius:22px;background:#ffffff12;border:1px solid #ffffff14;color:#edf3ff;font-weight:800;font-size:13px}
+#p-prof .profile-action.primary{background:#2b75d8;color:white;border-color:#2b75d8}
+#p-prof .profile-action:active{transform:scale(.97)}
+#p-prof .profile-sections{padding:0 0 24px;gap:12px}
+#p-prof .profile-section-title{font-size:13px;padding:0 8px 3px}
+#p-prof .pcard{border-radius:20px;padding:16px;background:var(--tg-sf);border:1px solid #ffffff08;box-shadow:0 4px 16px #0002}
+#p-prof .profile-edit-card input,#p-prof .profile-edit-card textarea,#p-prof .profile-edit-card select{border-radius:13px}
+#p-prof .profile-account-actions>.btn{min-height:44px}
+@media(min-width:720px){#p-prof .profile-sections{gap:16px}#p-prof .profile-hero{margin-top:-66px}}
+@media(max-width:420px){#p-prof .pcover{height:145px}#p-prof .pbody{padding-inline:12px}#p-prof .profile-hero{margin-top:-56px}#p-prof .profile-avatar-ring{width:116px;height:116px}#p-prof .profile-avatar-ring .av{width:106px!important;height:106px!important}#p-prof .profile-display-name .nm{font-size:22px!important}#p-prof .profile-action{flex:1;max-width:180px}}
+
+
+/* WASL 1.2.5 — compact mobile profile, theme shortcut */
+#p-prof{overflow-x:hidden;min-width:0}
+#p-prof .pcover{height:112px;border-radius:0 0 16px 16px}
+#p-prof .pbody{margin-top:-38px;padding:0 12px 20px;min-width:0}
+#p-prof .profile-hero{max-width:100%;margin:0 auto 12px;padding:0 4px 8px;gap:0}
+#p-prof .profile-avatar-ring{width:88px;height:88px;padding:4px;margin-bottom:6px}
+#p-prof .profile-avatar-ring .av{width:80px!important;height:80px!important;font-size:30px!important}
+#p-prof .profile-display-name{max-width:100%;margin:2px auto 0}
+#p-prof .profile-display-name .nm{font-size:19px!important;line-height:1.25}
+#p-prof .profile-display-name .nm .t{white-space:normal!important;overflow-wrap:anywhere}
+#p-prof .uid-card{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:0!important;max-width:180px!important;margin:5px auto 0!important;padding:3px 9px!important;border:1px solid var(--line)!important;border-radius:999px!important;background:var(--hov)!important;box-shadow:none!important}
+#p-prof .uid-top,#p-prof .uid-foot{display:none!important}
+#p-prof .uid-value{margin:0!important;font-size:11px!important;line-height:1.3!important;letter-spacing:.15px!important;text-align:center!important;white-space:nowrap;overflow-wrap:normal!important}
+#p-prof .profile-joined{font-size:10px;margin:4px 0 2px}
+#p-prof .profile-bio{font-size:12px;line-height:1.55;margin:5px auto;max-width:420px}
+#p-prof .profile-meta,#p-prof .profile-link{font-size:11px;margin:2px 4px}
+#p-prof .profile-hero-actions{display:flex;gap:6px;flex-wrap:nowrap;justify-content:center;margin:9px auto 0;max-width:390px}
+#p-prof .profile-action{min-width:0;flex:1;max-width:130px;min-height:34px;padding:6px 8px;border-radius:11px;font-size:11px;white-space:nowrap}
+#p-prof .profile-action.primary{background:var(--pri);border-color:var(--pri)}
+#p-prof .profile-sections{display:flex!important;flex-direction:column;gap:9px;padding:5px 0 20px;max-width:640px}
+#p-prof .profile-section{display:flex;flex-direction:column;gap:0;width:100%;margin:0!important}
+#p-prof .profile-section-title{font-size:11px;padding:0 5px 3px}
+#p-prof .profile-section>.pcard,#p-prof .profile-settings-grid>.pcard{width:100%;margin:0!important;padding:11px 12px;border-radius:14px;box-shadow:none}
+#p-prof .profile-section>.pcard h4,#p-prof .profile-settings-grid>.pcard h4{font-size:13px;margin:0 0 7px}
+#p-prof .profile-settings-grid{display:flex!important;flex-direction:column;gap:8px}
+#p-prof .profile-account-actions>.btn,#p-prof .profile-edit-card>.btn{min-height:39px;padding:8px 12px;font-size:12px}
+#p-prof .profile-edit-card>input:not([type=file]),#p-prof .profile-edit-card>textarea,#p-prof .profile-edit-card>select{min-height:39px;margin-bottom:7px!important;padding:8px 10px;font-size:12px}
+#p-prof .profile-edit-card>textarea{min-height:60px}
+#p-prof .wtp{display:block!important}
+#p-prof .wtp-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px}
+#p-prof .wtp-mini{height:58px}
+#p-prof .wtp-card{padding:6px;border-radius:11px}
+#p-prof .wtp-name span{font-size:11px}
+#p-prof .wtp-bar{position:static;gap:6px;padding:8px;margin-top:8px}
+#p-prof .wtp-bar span{min-width:100%;font-size:11px}
+#p-prof .wtp-bar button{padding:7px 10px;font-size:11px}
+#p-prof .profile-push-status{font-size:11px}
+#p-prof .vstat{padding:8px 10px;border-radius:11px}
+#p-prof .profile-account-actions>.btn{margin:3px 0!important}
+@media(min-width:720px){
+ #p-prof .pcover{height:150px}
+ #p-prof .pbody{padding-inline:18px}
+ #p-prof .profile-hero{margin-top:0}
+ #p-prof .profile-sections{display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px}
+ #p-prof .profile-settings-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+}
+@media(max-width:360px){
+ #p-prof .profile-action{font-size:10px;padding-inline:5px}
+ #p-prof .profile-hero-actions{gap:4px}
+ #p-prof .uid-card{max-width:150px!important}
+}
+
+
+/* WASL 1.3.4 — profile layout and Arabic wrapping fixes */
+#p-prof{overflow-x:hidden;}
+#p-prof .profile-sections,#p-prof .profile-section,#p-prof .profile-section>.pcard{min-width:0;width:100%;max-width:100%;}
+#p-prof .profile-display-name{display:block;width:100%;max-width:100%;min-width:0;overflow:visible;}
+#p-prof .profile-display-name .nm{display:block!important;width:100%;max-width:100%;min-width:0;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.5!important;overflow-wrap:anywhere;word-break:normal;}
+#p-prof .profile-display-name .nm .t{display:inline;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;}
+#p-prof .profile-bio,#p-prof .profile-meta,#p-prof .profile-link,#p-prof .uid-value{max-width:100%;min-width:0;overflow-wrap:anywhere;word-break:normal;line-height:1.7;}
+#p-prof .profile-edit-card>*{min-width:0;max-width:100%;}
+#p-prof .profile-edit-card>input:not([type=file]),#p-prof .profile-edit-card>textarea,#p-prof .profile-edit-card>select{display:block;width:100%;max-width:100%;min-width:0;line-height:1.5;}
+#p-prof .profile-edit-card>.btn{white-space:normal;line-height:1.5;}
+#p-prof .profile-edit-card h4{line-height:1.5;overflow-wrap:anywhere;}
+#p-prof .profile-section-title{line-height:1.6;}
+@media(max-width:420px){#p-prof .profile-display-name .nm{font-size:18px!important;}#p-prof .profile-section>.pcard{padding:10px!important;}#p-prof .profile-edit-card>input:not([type=file]),#p-prof .profile-edit-card>select{min-height:42px;}}
+
+/* Developer portrait placeholder until the owner's photo is supplied */
+#welcome .wl-frame .wl-avatar-fallback{width:100%;height:100%;display:grid;place-items:center;border-radius:28px;border:3px solid #101524;background:linear-gradient(135deg,#1abcd1,#5effef);color:#06242b;font-size:48px;font-weight:800;}
+.about-dev-avatar{width:82px;height:82px;margin:4px auto 10px;border:3px solid #4cc4d8;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#1abcd1,#5effef);color:#06242b;font-size:36px;font-weight:800;box-shadow:0 6px 18px #0005;}
+
+/* v1.3.7 — صورة المطوّر */
+.about-dev-avatar{width:104px;height:104px;overflow:hidden;padding:0}
+.about-dev-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 30%;display:block}
+#welcome .wl-frame img{object-position:center 30%}
