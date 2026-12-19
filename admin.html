@@ -143,6 +143,15 @@ tr:hover td{background:#1abcd10d}
 .uc-status{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .ucard.compact>.ic{width:16px;height:16px;color:var(--mut);flex:none}
 .user-detail-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.user-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.user-action-card{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,#ffffff0a,#ffffff03);display:flex;flex-direction:column;gap:13px}
+.user-action-title b{display:block;font-size:14px}
+.user-action-title p{font-size:12px;line-height:1.7;margin:4px 0 0}
+.user-action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.user-action-buttons>.btn,.user-action-buttons>button{width:100%;min-width:0;white-space:normal;line-height:1.5;min-height:42px}
+.user-action-danger{border-color:#a94b5b55;background:linear-gradient(145deg,#a8324214,#ffffff03)}
+@media(max-width:560px){.user-action-grid{grid-template-columns:1fr}.user-action-buttons{grid-template-columns:1fr}.user-action-buttons>.btn,.user-action-buttons>button{min-height:44px}}
+
 .user-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 18px}
 .user-detail-grid>div{background:#ffffff08;border:1px solid #ffffff0b;border-radius:11px;padding:9px 11px;min-width:0}
 .user-detail-grid span{display:block;color:var(--mut);font-size:12px}
@@ -778,21 +787,50 @@ async function userDetail(u, reload) {
   d.append(details);
   d.append(el('h3', '', 'البلاغات المرتبطة (' + (rp || []).length + ')'), (rp || []).length ? tbl(['النوع', 'التفاصيل', 'التاريخ', 'الحالة'], rp.map(r => [r.category, r.details || '—', dt(r.created_at), r.status])) : el('div', 'mut', 'لا توجد بلاغات'));
   d.append(el('h3', '', 'سجل العقوبات'), (sn || []).length ? tbl(['النوع', 'السبب', 'بدأت', 'تنتهي', 'مرفوعة'], sn.map(s => [kindAr(s.kind), s.reason, dt(s.created_at), s.until ? dt(s.until) : 'دائم', s.lifted_at ? dt(s.lifted_at) : '—'])) : el('div', 'mut', 'لا توجد عقوبات'));
-  const a = acts(); a.style.marginTop = '14px';
-  if (can()) { let sug = false, sugOk = true; { const { data: sr, error: se } = await sb.from('wasl_suggested_accounts').select('user_id').eq('user_id', u.id).maybeSingle(); if (se) sugOk = false; else sug = !!sr; }
-    if (sugOk) a.append(btn(sug ? 'إزالة من الحسابات المقترحة' : 'اقتراح الحساب للمستخدمين الجدد', async () => { const { error } = await rpc('wasl_admin_set_suggested', { p_target: u.id, p_on: !sug, p_position: 1 }); if (!error) { toast(sug ? 'أُزيل من المقترحات' : 'صار الحساب مقترحاً للمستخدمين', 'ok'); o.remove(); reload(); } }, 'ok')); }
-  if (can() && !isProt(u)) a.append(btn('تعيين / تغيير المعرّف المميز', async () => { const v = await ask({ title: 'معرّف مميز للحساب @' + u.username, text: 'اكتب المعرّف الذي تريده: حروف إنكليزية أو أرقام أو نقطة أو _ أو -. يقبل من خانة واحدة إلى 32 خانة. اتركه فارغاً لإزالة المعرّف.', fields: [{ id: 'fid', label: 'المعرّف المميز', value: u.friend_id || '', placeholder: 'مثال: 2 أو 3', type: 'text' }], ok: 'حفظ' }); if (!v) return; const fid = String(v.fid || '').trim(); if (fid && !/^[a-zA-Z0-9._-]{1,32}$/.test(fid)) return toast('المعرّف يقبل الحروف الإنكليزية والأرقام والنقطة و _ و -، من خانة إلى 32 خانة.', 'err'); const { data, error } = await sb.functions.invoke('wasl-admin-accounts', { body: { action: 'set-friend-id', user_id: u.id, friend_id: fid || null } }); if (error || data?.error) return toast(data?.message || (data?.error === 'friend_id_taken' ? 'هذا الرقم مستخدم لحساب آخر' : fe(error)), 'err'); u.friend_id = fid || null; toast(fid ? 'تم تعيين المعرّف المميز ' + fid : 'تمت إزالة المعرّف المميز', 'ok'); o.remove(); reload(); }, 'ok'), btn(u.is_verified ? 'سحب التوثيق' : 'توثيق الحساب', async () => { const { error } = await rpc('wasl_admin_set_verified', { p_target: u.id, p_verified: !u.is_verified }); if (!error) { o.remove(); reload(); } }, 'ok'), btn('إيقاف مؤقت', async () => { if (await sanction(u, 'suspend', true)) { o.remove(); reload(); } }, 'g'), btn('حظر مؤقت', async () => { if (await sanction(u, 'ban', true)) { o.remove(); reload(); } }, 'bad'), btn('حظر دائم', async () => { if (await sanction(u, 'ban', false)) { o.remove(); reload(); } }, 'bad'));
-  if (role === 'super_admin' && !isProt(u)) {
-    a.append(btn('تغيير الدور', () => { o.remove(); setRole(u); }, 'g'));
-    a.append(btn('حذف الحساب', async () => {
-      const v = await ask({ title: 'تأكيد حذف الحساب', text: 'سيتم حذف حساب @' + u.username + ' نهائياً. لا يمكن التراجع عن هذا الإجراء.', ok: 'حذف نهائياً', danger: true });
-      if (!v) return;
-      o.remove();
-      await deleteAccount(u, reload);
-    }, 'bad'));
+  const actionGrid = el('div', 'user-action-grid');
+  const makeActionCard = (title, description, buttons, extraClass = '') => {
+    const section = el('section', 'user-action-card' + (extraClass ? ' ' + extraClass : ''));
+    const heading = el('div', 'user-action-title');
+    heading.append(el('b', '', title), el('p', 'mut', description));
+    const controls = el('div', 'user-action-buttons');
+    buttons.filter(Boolean).forEach(button => controls.append(button));
+    section.append(heading, controls);
+    return section;
+  };
+  if (can()) {
+    let sug = false, sugOk = true;
+    { const { data: sr, error: se } = await sb.from('wasl_suggested_accounts').select('user_id').eq('user_id', u.id).maybeSingle(); if (se) sugOk = false; else sug = !!sr; }
+    if (sugOk) actionGrid.append(makeActionCard('اقتراح الحساب', 'التحكم بظهور هذا الحساب ضمن اقتراحات المستخدمين الجدد.', [
+      btn(sug ? 'إزالة من الحسابات المقترحة' : 'اقتراح الحساب للمستخدمين الجدد', async () => { const { error } = await rpc('wasl_admin_set_suggested', { p_target: u.id, p_on: !sug, p_position: 1 }); if (!error) { toast(sug ? 'أُزيل من المقترحات' : 'صار الحساب مقترحاً للمستخدمين', 'ok'); o.remove(); reload(); } }, 'ok')
+    ]));
   }
-  if (isProt(u)) a.append(tag('حساب محمي — لا تُنفَّذ عليه إجراءات من الواجهة', 'y'));
-  a.append(btn('إغلاق', () => o.remove(), 'g')); d.append(a); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.append(o);
+  if (can() && !isProt(u)) {
+    actionGrid.append(makeActionCard('إعدادات الحساب', 'تغيير المعرّف المميز وحالة توثيق الحساب.', [
+      btn('تعيين / تغيير المعرّف المميز', async () => { const v = await ask({ title: 'معرّف مميز للحساب @' + u.username, text: 'اكتب المعرّف الذي تريده: حروف إنكليزية أو أرقام أو نقطة أو _ أو -. يقبل من خانة واحدة إلى 32 خانة. اتركه فارغاً لإزالة المعرّف.', fields: [{ id: 'fid', label: 'المعرّف المميز', value: u.friend_id || '', placeholder: 'مثال: 2 أو 3', type: 'text' }], ok: 'حفظ' }); if (!v) return; const fid = String(v.fid || '').trim(); if (fid && !/^[a-zA-Z0-9._-]{1,32}$/.test(fid)) return toast('المعرّف يقبل الحروف الإنكليزية والأرقام والنقطة و _ و -، من خانة إلى 32 خانة.', 'err'); const { data, error } = await sb.functions.invoke('wasl-admin-accounts', { body: { action: 'set-friend-id', user_id: u.id, friend_id: fid || null } }); if (error || data?.error) return toast(data?.message || (data?.error === 'friend_id_taken' ? 'هذا الرقم مستخدم لحساب آخر' : fe(error)), 'err'); u.friend_id = fid || null; toast(fid ? 'تم تعيين المعرّف المميز ' + fid : 'تمت إزالة المعرّف المميز', 'ok'); o.remove(); reload(); }, 'ok'),
+      btn(u.is_verified ? 'سحب التوثيق' : 'توثيق الحساب', async () => { const { error } = await rpc('wasl_admin_set_verified', { p_target: u.id, p_verified: !u.is_verified }); if (!error) { toast(u.is_verified ? 'تم سحب التوثيق' : 'تم توثيق الحساب', 'ok'); o.remove(); reload(); } }, 'ok')
+    ]));
+    actionGrid.append(makeActionCard('الحظر والإيقاف', 'إجراءات الإشراف على الحساب؛ اختر الإجراء المناسب.', [
+      btn('إيقاف مؤقت', async () => { if (await sanction(u, 'suspend', true)) { o.remove(); reload(); } }, 'g'),
+      btn('حظر مؤقت', async () => { if (await sanction(u, 'ban', true)) { o.remove(); reload(); } }, 'bad'),
+      btn('حظر دائم', async () => { if (await sanction(u, 'ban', false)) { o.remove(); reload(); } }, 'bad')
+    ], 'user-action-danger'));
+  }
+  if (role === 'super_admin' && !isProt(u)) {
+    actionGrid.append(makeActionCard('إدارة صلاحيات الحساب', 'إجراءات إدارية متقدمة لا تظهر إلا للمدير العام.', [
+      btn('تغيير الدور', () => { o.remove(); setRole(u); }, 'g'),
+      btn('حذف الحساب', async () => {
+        const v = await ask({ title: 'تأكيد حذف الحساب', text: 'سيتم حذف حساب @' + u.username + ' نهائياً. لا يمكن التراجع عن هذا الإجراء.', ok: 'حذف نهائياً', danger: true });
+        if (!v) return;
+        o.remove();
+        await deleteAccount(u, reload);
+      }, 'bad')
+    ]));
+  }
+  if (isProt(u)) actionGrid.append(makeActionCard('حساب محمي', 'لا تُنفَّذ عليه إجراءات من الواجهة.', [tag('حساب محمي', 'y')]));
+  const footer = acts();
+  footer.style.marginTop = '14px';
+  footer.append(btn('إغلاق', () => o.remove(), 'g'));
+  d.append(actionGrid, footer); o.onclick = e => { if (e.target === o) o.remove(); }; document.body.append(o);
 }
 addEventListener('hashchange', () => { if (role && location.hash.slice(1) !== section) go(location.hash.slice(1)); });
 enter().catch(e => { $('gerr').textContent = fe(e); });
