@@ -2670,14 +2670,18 @@ function openSaved() {
     const tools = el('div', 'saved-tools');
     const search = el('input', 'saved-search'); search.type = 'search'; search.placeholder = 'ابحث في الرسائل المحفوظة…'; search.setAttribute('aria-label', 'البحث في الرسائل المحفوظة');
     const copyAll = el('button', 'btn sec', 'نسخ الكل'); copyAll.type = 'button';
+    const exportTxt = el('button', 'btn sec', 'تنزيل TXT'); exportTxt.type = 'button';
     const count = el('div', 'pv', '');
-    const box = el('div'); tools.append(search, copyAll); sh.append(tools, count, box);
+    const box = el('div');
+    tools.style.display = 'flex'; tools.style.flexWrap = 'wrap'; tools.style.gap = '8px';
+    search.style.flex = '1 1 100%'; search.style.minWidth = '0';
+    tools.append(search, copyAll, exportTxt); sh.append(tools, count, box);
     const describe = x => x.body || ({ image: 'صورة', video: 'فيديو', audio: 'رسالة صوتية', file: 'ملف ' + (x.name || '') }[x.kind] || 'رسالة');
     const paint = () => {
       box.replaceChildren(); const all = savedList(), q = search.value.trim().toLocaleLowerCase();
       const l = all.filter(x => !q || [x.body, x.name, x.chat, x.kind].join(' ').toLocaleLowerCase().includes(q));
       count.textContent = l.length + ' من ' + all.length + ' رسالة محفوظة';
-      copyAll.disabled = !l.length;
+      copyAll.disabled = !l.length; exportTxt.disabled = !l.length;
       if (!all.length) return box.append(el('div', 'empty', 'لا توجد رسائل محفوظة. اضغط على رسالة واختر "حفظ الرسالة".'));
       if (!l.length) return box.append(el('div', 'empty', 'ماكو نتائج تطابق البحث.'));
       l.forEach(x => {
@@ -2690,10 +2694,21 @@ function openSaved() {
       });
     };
     search.addEventListener('input', paint);
+    const filteredSaved = () => {
+      const q = search.value.trim().toLocaleLowerCase();
+      return savedList().filter(x => !q || [x.body, x.name, x.chat, x.kind].join(' ').toLocaleLowerCase().includes(q));
+    };
+    const savedText = rows => rows.map(x => '[' + (x.chat || 'محادثة') + ' · ' + (x.at || '') + '] ' + describe(x)).join('\n\n');
     copyAll.onclick = () => {
-      const q = search.value.trim().toLocaleLowerCase(), rows = savedList().filter(x => !q || [x.body, x.name, x.chat, x.kind].join(' ').toLocaleLowerCase().includes(q));
-      const content = rows.map(x => '[' + (x.chat || 'محادثة') + ' · ' + (x.at || '') + '] ' + describe(x)).join('\n\n');
-      navigator.clipboard?.writeText(content).then(() => toast('تم نسخ الرسائل المحفوظة', 'ok'), () => toast('تعذّر النسخ؛ تحقق من إذن الحافظة', 'err'));
+      navigator.clipboard?.writeText(savedText(filteredSaved())).then(() => toast('تم نسخ الرسائل المحفوظة', 'ok'), () => toast('تعذّر النسخ؛ تحقق من إذن الحافظة', 'err'));
+    };
+    exportTxt.onclick = () => {
+      const rows = filteredSaved(); if (!rows.length) return;
+      const blob = new Blob(['وَصْل | الرسائل المحفوظة\n\n' + savedText(rows)], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
+      a.href = url; a.download = 'wasl-saved-messages.txt'; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('تم تجهيز ملف الرسائل المحفوظة', 'ok');
     };
     paint();
   });
