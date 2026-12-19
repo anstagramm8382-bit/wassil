@@ -3284,11 +3284,28 @@ function suggestedRow(u) {
   d.append(b); return d;
 }
 async function appendSuggestions(p) {
-  const list = await loadSuggested(8); if (!list.length || !p?.isConnected) return;
+  if (!p?.isConnected || !me) return;
+  const [featuredRes, list] = await Promise.all([
+    sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').eq('username', 'ali1').maybeSingle(),
+    loadSuggested(8)
+  ]);
+  if (!p.isConnected) return;
   p.querySelectorAll('.sugg-sec').forEach(x => x.remove());
-  const sec = el('div', 'sugg-sec'); sec.style.padding = '4px 12px 24px'; sec.append(el('div', 'sec-h', 'حسابات مقترحة لك')); list.forEach(u => sec.append(suggestedRow(u))); p.append(sec);
+  const featured = featuredRes?.data && featuredRes.data.id !== me.id ? featuredRes.data : null;
+  if (!featured && !list.length) return;
+  const sec = el('div', 'sugg-sec'); sec.style.padding = '4px 12px 24px';
+  sec.append(el('div', 'sec-h', 'حسابات مقترحة لك'));
+  if (featured) {
+    const card = el('div', 'wasl-featured-suggestion');
+    const tag = el('div', 'wasl-featured-tag', '✦ حساب مقترح من وَصْل');
+    const row = suggestedRow(featured); row.classList.add('wasl-featured-row');
+    card.append(tag, row); sec.append(card);
+  }
+  list.filter(u => u.id !== featured?.id && u.id !== me.id).forEach(u => sec.append(suggestedRow(u)));
+  p.append(sec);
 }
 { const _rc = renderContacts; renderContacts = async function () { await _rc(); appendSuggestions($('p-contacts')); }; }
+{ const _rl = renderLists; renderLists = function () { _rl(); if (!showArch && !qv()) appendSuggestions($('p-chats')); }; }
 async function maybeShowSuggestions() {
   if (!FOLLOW_OK || !me || !prof) return;
   if (Date.now() - new Date(prof.created_at).getTime() > 14 * 86400000) return; // للحسابات الجديدة فقط (آخر 14 يوماً)
@@ -3399,6 +3416,17 @@ $('forgotpw').onclick = openPasswordReset;
 .story-views-list{max-height:55vh;overflow:auto}
 .wasl-camera-preview{display:block;width:100%;max-height:62vh;min-height:260px;object-fit:contain;background:#050912;border-radius:16px;margin:10px 0;}
 </style>
-\n</body>
+\n<style id="wasl-featured-account-suggestions">
+.wasl-featured-suggestion{position:relative;overflow:hidden;margin:8px 0 14px;padding:10px;border:1px solid rgba(64,190,255,.48);border-radius:20px;background:linear-gradient(125deg,rgba(20,95,190,.23),rgba(16,210,205,.10),rgba(90,65,190,.20));box-shadow:0 8px 28px rgba(22,112,220,.12);animation:waslSuggestIn .65s cubic-bezier(.2,.8,.2,1) both}
+.wasl-featured-suggestion:before{content:"";position:absolute;inset:-60% auto -60% -35%;width:28%;transform:rotate(24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.17),transparent);animation:waslSuggestShine 4.8s ease-in-out infinite;pointer-events:none}
+.wasl-featured-tag{position:relative;z-index:1;display:inline-flex;align-items:center;gap:6px;margin:0 4px 5px;padding:5px 10px;border-radius:999px;color:#9eeaff;background:rgba(27,139,220,.17);font-size:11px;font-weight:800}
+.wasl-featured-row{position:relative;z-index:1;border:0!important;background:rgba(8,18,42,.17)!important;border-radius:14px}
+.wasl-featured-row>.av{box-shadow:0 0 0 2px rgba(81,207,255,.55),0 0 18px rgba(54,177,255,.25)}
+@keyframes waslSuggestIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes waslSuggestShine{0%,60%{left:-40%}100%{left:140%}}
+@media(prefers-reduced-motion:reduce){.wasl-featured-suggestion,.wasl-featured-suggestion:before{animation:none!important}}
+</style>
+
+</body>
 </html>
 
