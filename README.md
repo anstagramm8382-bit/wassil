@@ -13,5 +13,15 @@
 - شارة توثيق إدارية.
 - تأسيس أول مدير عبر صفحة مخصصة ورمز لمرة واحدة، مع إغلاق آلي بعد النجاح.
 
+## الملفات
+- `index.html`: التطبيق.
+- `admin.html`: لوحة الإدارة.
+- `bootstrap.html`: صفحة تأسيس أول مدير (لا تعمل قبل نشر الوظيفة وتجهيز بصمة الرمز).
+- `config.js`: عنوان Supabase والمفتاح العام فقط.
+- `supabase/functions/wasl-admin-accounts/index.ts`: وظيفة التسجيل وإدارة الحسابات والتأسيس.
+- `migration_v6_moderation_verification.sql` إلى `migration_v10_validate_story_visibility_input.sql`: تحديثات الإشراف والتوثيق والأمان.
+
+- `migration_v9_hide_private_chat_relationship_rpc.sql` إلى `migration_v12_reject_anonymous_auth_profiles.sql`: ترقيعات خصوصية إضافية.
+
 ## مهم
-هذا المستودع يحتوي ملفات المصدر، وليس إعلاناً بأن الخدمة منشورة أو جاهزة للإنتاج. راجع STATUS-AND-HANDOFF.md قبل النشر.
+هذا الفرع يحتوي ملفات المصدر، لكنه ليس إعلاناً بأن الخدمة منشورة أو جاهزة للإنتاج. وظيفة `wasl-admin-accounts` لم تُنشر بعد، ولم يُنشأ المدير الأول، ولم يُجرَ اختبار end-to-end حي. راجع `STATUS-AND-HANDOFF.md` قبل النشر.
