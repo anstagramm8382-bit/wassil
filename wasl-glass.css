@@ -225,3 +225,61 @@ html[data-wtheme="midnight"] textarea{
  html[data-wtheme="midnight"] #side .item{max-width:1000px;margin-inline:auto;margin-block:8px}
  html[data-wtheme="midnight"] #side .pane{padding-inline:10px}
 }
+
+
+/* WASL 1.9.3 — floating Galaxy bottom navigation */
+html[data-wtheme="midnight"] #side .bnav{
+  position:relative;
+  margin:8px 10px calc(7px + var(--safe-b,0px));
+  padding:7px 6px;
+  gap:4px;
+  border:1px solid #a99bff42;
+  border-radius:23px;
+  background:linear-gradient(135deg,rgba(27,22,62,.92),rgba(10,17,43,.94));
+  box-shadow:0 10px 30px #02040e88,0 0 22px #7846d633,inset 0 1px 0 #ffffff1a;
+  backdrop-filter:blur(24px) saturate(165%);
+  -webkit-backdrop-filter:blur(24px) saturate(165%);
+}
+html[data-wtheme="midnight"] #side .bnav button{
+  min-height:55px;
+  flex:1 1 0;
+  gap:4px;
+  padding:6px 2px 5px;
+  border:1px solid transparent;
+  border-radius:17px;
+  color:#aeb8d8;
+  font-size:10.5px;
+  font-weight:700;
+  line-height:1.25;
+  transition:background .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+html[data-wtheme="midnight"] #side .bnav button .ic{
+  width:22px;height:22px;
+  filter:drop-shadow(0 2px 7px #8b5cf633);
+}
+html[data-wtheme="midnight"] #side .bnav button.on{
+  color:#fff;
+  background:linear-gradient(145deg,#813fe0,#326be8);
+  border-color:#c5a8ff55;
+  box-shadow:0 5px 18px #6939db66,inset 0 1px 0 #ffffff35;
+  text-shadow:0 1px 8px #ffffff33;
+}
+html[data-wtheme="midnight"] #side .bnav button.on .ic{
+  filter:drop-shadow(0 0 7px #ffffff88);
+}
+html[data-wtheme="midnight"] #side .bnav button:active{transform:scale(.94)}
+html[data-wtheme="midnight"] #side .bnav .pill{
+  top:3px;
+  inset-inline-start:calc(50% + 7px);
+  min-width:17px;height:17px;
+  border:2px solid #171638;
+  box-shadow:0 2px 8px #0008;
+}
+@media(max-width:360px){
+  html[data-wtheme="midnight"] #side .bnav{margin-inline:6px;padding-inline:3px;gap:2px}
+  html[data-wtheme="midnight"] #side .bnav button{font-size:9.5px}
+  html[data-wtheme="midnight"] #side .bnav button .ic{width:20px;height:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-wtheme="midnight"] #side .bnav button{transition:none}
+}
