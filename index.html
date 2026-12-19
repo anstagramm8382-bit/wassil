@@ -2054,7 +2054,7 @@ $('sfile').onchange = async e => {
       });sh.append(choices);
       const archLabel=el('label','chk');const arch=el('input');arch.type='checkbox';arch.onchange=()=>archive=arch.checked;archLabel.append(arch,el('span','','حفظ نسخة في أرشيفي'));sh.append(archLabel);
       const acts=el('div','acts'),cancel=el('button','btn sec','إلغاء'),publish=el('button','btn','نشر القصة');cancel.type=publish.type='button';cancel.onclick=()=>{close();resolve(false);};publish.onclick=()=>{close();resolve(true);};acts.append(cancel,publish);sh.append(acts);
-    });
+    },false,()=>resolve(false));
   });
   URL.revokeObjectURL(previewUrl);if(!done)return;
   try{
@@ -2897,7 +2897,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.6.4';
+const WASL_APP_VERSION = '1.6.5';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
