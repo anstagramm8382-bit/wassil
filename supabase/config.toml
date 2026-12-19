@@ -1,0 +1,5 @@
+[functions.wasl-admin-accounts]
+verify_jwt = false
+
+[functions.wasl-turn]
+verify_jwt = false
