@@ -946,11 +946,19 @@ function callToggleCam(){
  const lv=document.getElementById('wasl-call-local');if(lv)lv.style.opacity=c.camOff?'.25':'1';
  callRenderActions(false);callSendState();
 }
+function waslCameraConstraints(facing='user') {
+ return {
+  facingMode:{ideal:facing},
+  width:{ideal:640},
+  height:{ideal:480},
+  aspectRatio:{ideal:4/3}
+ };
+}
 async function callFlipCamera(){
  const c=activeCall;if(!c||!c.stream||c.type!=='video'||c.flipping)return;c.flipping=true;
  try{
   const next=(c.facing||'user')==='user'?'environment':'user';
-  const ns=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false});
+  const ns=await navigator.mediaDevices.getUserMedia({video:waslCameraConstraints(next),audio:false});
   const nt=ns.getVideoTracks()[0];nt.enabled=!c.camOff;
   const sender=c.pc&&c.pc.getSenders().find(s=>s.track&&s.track.kind==='video');
   if(sender)await sender.replaceTrack(nt);
@@ -1044,7 +1052,7 @@ async function startCall(type){
  if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection)return toast('المتصفح لا يدعم المكالمات؛ استخدم HTTPS ومتصفحاً حديثاً','err');
  const c=cur,peer=c.other;const {data:blocked,error:be}=await sb.rpc('wasl_is_blocked',{p_other:peer});if(be)return toast(fe(be),'err');if(blocked)return toast('لا يمكن الاتصال بسبب إعدادات الحظر','err');
  let stream;
- try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?{facingMode:'user'}:false});}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'?waslCameraConstraints('user'):false});}
  catch(e){return toast(callErr(e),'err');}
  try{
   const {data:session,error}=await sb.from('wasl_call_sessions').insert({conversation_id:c.id,caller_id:me.id,callee_id:peer,call_type:type}).select().single();
@@ -1067,7 +1075,7 @@ async function acceptIncomingCall(){
  const c=activeCall;if(!c||c.caller||c.accepted)return;c.accepted=true;ringStop();clearTimeout(c.ringTimer);
  try{
   callSetSub('جارٍ الاتصال…');
-  try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:c.type==='video'?{facingMode:'user'}:false});}
+  try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:c.type==='video'?waslCameraConstraints('user'):false});}
   catch(e){throw Object.assign(new Error(callErr(e)),{name:e.name});}
   callRenderActions(false);await makePeer(c);
   let offers=null,error=null;
@@ -3240,5 +3248,9 @@ function openPasswordReset() {
 }
 $('forgotpw').onclick = openPasswordReset;
 </script>
+<style id="wasl-camera-framing-v2">
+/* Show the full camera frame instead of cropping faces with cover. */
+.call-remote,.call-local{object-fit:contain!important;object-position:center!important;background:#080d16}
+</style>
 </body>
 </html>
