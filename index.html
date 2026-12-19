@@ -1603,11 +1603,19 @@ async function sendWASLMessagePush(message) {
   catch (e) { console.warn('WASL push send failed:', e?.message || e); }
 }
 async function openWASLFromPush() {
-  const params = new URLSearchParams(location.search), cid = params.get('openChat'), contacts = params.get('openContacts');
-  if (!cid && !contacts) return;
+  const params = new URLSearchParams(location.search), cid = params.get('openChat'), contacts = params.get('openContacts'), callId = params.get('openCall');
+  if (!cid && !contacts && !callId) return;
   let tries = 0;
-  const timer = setInterval(() => {
+  const timer = setInterval(async () => {
     tries++;
+    if (me && callId) {
+      clearInterval(timer);
+      history.replaceState({}, '', location.pathname);
+      const { data: call } = await sb.from('wasl_call_sessions').select('*').eq('id', callId).eq('callee_id', me.id).eq('status', 'ringing').maybeSingle();
+      if (call) await incomingCall(call);
+      else if (cid) { const chat = chats.get(cid); if (chat) { setNav('home'); openChat(chat); } }
+      return;
+    }
     if (contacts && me) { clearInterval(timer); history.replaceState({}, '', location.pathname); setNav('contacts'); return; }
     const chat = cid && chats.get(cid);
     if (chat) { clearInterval(timer); history.replaceState({}, '', location.pathname); setNav('home'); openChat(chat); return; }
