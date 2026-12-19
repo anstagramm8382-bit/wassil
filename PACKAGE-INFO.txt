@@ -1,9 +1,9 @@
-WASL project package
+WASL project packae
 
 Source branch: wasl-release-20261218
 Commit: eba921285528ee385f197cc6c1a7926098aa396c
-GitHub repository: https://github.com/mmdeedn-crypto/wwwwwwwwww
-Published app: https://mmdeedn-crypto.github.io/wwwwwwwwww/
+GitHub repository: https://github.com/mmdeedn-crypto/wwwwwwwww
+Published app: https://mmdeedn-crypto.github.io/wwwwwwwww/
 
 This package was assembled from the successful GitHub Pages deployment artifact.
 It contains the deployed WASL application files, admin/bootstrap pages, configuration,
