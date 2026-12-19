@@ -1739,12 +1739,12 @@ async function contactToggle(u) {
   else {const pending=(data||[]).some(x=>x.status==='pending');if(pending)return toast('يوجد طلب جهة اتصال قيد الانتظار','');const r=await sb.rpc('wasl_contact_request',{p_target:u.id});if(r.error)return toast(fe(r.error),'err');try{await waslPushInvoke({action:'send-contact-request',target_id:u.id});}catch(e){console.warn('WASL contact push failed:',e?.message||e);}toast('تم إرسال طلب جهة الاتصال','ok');}
   if(nav==='contacts')renderContacts();
 }
-function userCard(u) {
+function userCard(u, onBack) {
   if(!u)return;
   const close=modal((sh,done)=>{
     sh.classList.add('public-profile-sheet');
     const bar=el('div','public-profile-bar');
-    const back=ibtn('arrow-right','رجوع',()=>done());bar.append(back,el('b','','الملف الشخصي'));sh.append(bar);
+    const back=ibtn('arrow-right','رجوع',()=>{done();if(typeof onBack==='function')onBack();});bar.append(back,el('b','','الملف الشخصي'));sh.append(bar);
     const hero=el('div','public-profile-hero');
     if(u.cover_url){const cover=el('img','public-profile-cover');cover.src=pub('wasl-covers',u.cover_url);cover.alt='غلاف الملف الشخصي';hero.append(cover);}
     const identity=el('div','public-profile-identity');identity.append(avatar(u,82));
@@ -3123,7 +3123,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.8';
+const WASL_APP_VERSION = '1.8.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3412,7 +3412,7 @@ async function followListSheet(kind) {
     if (!list.length) sh.append(el('div', 'empty', kind === 'followers' ? 'لا يوجد متابِعون بعد' : 'ما تتابع أي حساب بعد'));
     list.forEach(u => {
       const d = el('div', 'item'); d.append(avatar(u, 44)); const mid = el('div', 'mid'); mid.append(nameNode(dispName(u), u.is_verified), el('div', 'pv', publicIdentifier(u))); d.append(mid);
-      d.onclick = () => { close(); userCard(u); };
+      d.onclick = () => { close(); userCard(u, () => followListSheet(kind)); };
       d.append(ibtn('x', kind === 'followers' ? 'إزالة المتابِع' : 'إلغاء المتابعة', async e => {
         e?.stopPropagation?.();
         const v = await ask({ title: kind === 'followers' ? 'إزالة هذا المتابِع؟' : 'إلغاء المتابعة؟', text: dispName(u), ok: kind === 'followers' ? 'إزالة' : 'إلغاء المتابعة', danger: true }); if (!v) return;
