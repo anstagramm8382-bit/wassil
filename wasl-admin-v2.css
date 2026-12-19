@@ -139,3 +139,55 @@ html[data-wtheme="midnight"] .admin-chat-stream{
 }
 html[data-wtheme="midnight"] .admin-chat-row.first .admin-chat-bubble{background:linear-gradient(135deg,#7138d9,#315fe0);color:#fff}
 html[data-wtheme="midnight"] .admin-chat-row.second .admin-chat-bubble{background:#191d3e;color:#f7f5ff;border-color:#454071}
+
+
+/* WASL 1.9.4 — Galaxy glass polish for the full admin workspace */
+html[data-wtheme="midnight"] #shell{
+ background:
+  radial-gradient(ellipse at 78% 0%,rgba(88,50,180,.17),transparent 38%),
+  radial-gradient(ellipse at 12% 75%,rgba(37,99,235,.10),transparent 42%);
+}
+html[data-wtheme="midnight"] aside{
+ background:linear-gradient(180deg,rgba(19,17,49,.94),rgba(8,11,27,.96));
+ border-color:#a99bff35;
+ backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+}
+html[data-wtheme="midnight"] .nav{
+ border:1px solid transparent;border-radius:15px;transition:all .18s ease;
+}
+html[data-wtheme="midnight"] .nav:hover{
+ background:rgba(125,91,220,.13);border-color:#a99bff2b;color:#fff;
+}
+html[data-wtheme="midnight"] .nav.on{
+ background:linear-gradient(125deg,#813fe0,#326be8);color:#fff;
+ border-color:#c5a8ff55;box-shadow:0 8px 24px #6939db55,inset 0 1px 0 #ffffff22;
+}
+html[data-wtheme="midnight"] main{background:transparent}
+html[data-wtheme="midnight"] .top{
+ background:rgba(10,13,32,.72);border-color:#a99bff30;
+ backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+html[data-wtheme="midnight"] .card,
+html[data-wtheme="midnight"] .panel,
+html[data-wtheme="midnight"] .ucard,
+html[data-wtheme="midnight"] .gbox{
+ background:linear-gradient(145deg,rgba(31,31,72,.78),rgba(12,19,46,.86));
+ border-color:#a99bff35;box-shadow:0 12px 34px #02040e55,inset 0 1px 0 #ffffff12;
+ backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+}
+html[data-wtheme="midnight"] .stat{border-radius:22px}
+html[data-wtheme="midnight"] .tbtn,
+html[data-wtheme="midnight"] input,
+html[data-wtheme="midnight"] select,
+html[data-wtheme="midnight"] textarea{
+ background:rgba(12,17,42,.78);border-color:#8c7bd055;
+}
+html[data-wtheme="midnight"] .dlg,
+html[data-wtheme="midnight"] #adminNotifPanel{
+ background:rgba(15,19,46,.97);border-color:#8d70d977;
+ box-shadow:0 20px 60px #02040e99;backdrop-filter:blur(24px);
+}
+@media(max-width:760px){
+ html[data-wtheme="midnight"] main{padding-inline:12px}
+ html[data-wtheme="midnight"] .card,html[data-wtheme="midnight"] .panel{border-radius:17px}
+}
