@@ -1528,7 +1528,7 @@ $('fab').onclick = () => { if (tab === 'groups') newGroup(); else newChatSheet()
 $('menuBtn').onclick = () => menu('وَصْل', [
   { icon: 'pencil', label: 'محادثة جديدة', fn: newChatSheet }, { icon: 'users', label: 'مجموعة جديدة', fn: newGroup },
   { icon: 'archive', label: showArch ? 'عرض المحادثات' : 'الأرشيف', fn: () => { showArch = !showArch; renderLists(); toast(showArch ? 'عرض الأرشيف' : 'عرض المحادثات'); } },
-  { icon: 'bookmark', label: 'الرسائل المحفوظة', fn: openSaved }, { icon: 'alarm-clock', label: 'تذكيراتي', fn: openChatReminders }, { icon: 'user', label: 'ملفي الشخصي', fn: () => setNav('prof') }, { icon: 'sparkle', label: 'عن وصل والمطوّر', fn: openAbout }, { icon: 'flag', label: 'الإبلاغ عن مشكلة في النظام', fn: reportSystemIssue }, { icon: 'logout', label: 'تسجيل الخروج', bad: true, fn: logout }
+  { icon: 'bookmark', label: 'الرسائل المحفوظة', fn: openSaved }, { icon: 'bell', label: 'تذكيراتي', fn: openChatReminders }, { icon: 'user', label: 'ملفي الشخصي', fn: () => setNav('prof') }, { icon: 'sparkle', label: 'عن وصل والمطوّر', fn: openAbout }, { icon: 'flag', label: 'الإبلاغ عن مشكلة في النظام', fn: reportSystemIssue }, { icon: 'logout', label: 'تسجيل الخروج', bad: true, fn: logout }
 ]);
 
 // ---------- notification center (حقيقي: مبني على أحداث التطبيق وبياناته) ----------
@@ -2663,7 +2663,7 @@ function checkChatReminders(){
 function openChatReminder(chat){
  if(!chat)return;modal((sh,close)=>{
   sh.append(el('h3','','تذكير بمتابعة المحادثة'),el('p','mut','يظهر التذكير عندما يكون وَصْل مفتوحاً على هذا الجهاز.'));
-  const when=el('input');when.type='datetime-local';when.style.margin='8px 0 12px';when.min=new Date(Date.now()+60000).toISOString().slice(0,16);when.value=new Date(Date.now()+3600000).toISOString().slice(0,16);
+  const when=el('input');when.type='datetime-local';when.style.margin='8px 0 12px';const localDateTime=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,16)};when.min=localDateTime(new Date(Date.now()+60000));when.value=localDateTime(new Date(Date.now()+3600000));
   const note=el('textarea');note.placeholder='ملاحظة اختيارية: شنو لازم تتذكر؟';note.rows=3;note.style.marginBottom='12px';
   const save=el('button','btn','حفظ التذكير');save.type='button';sh.append(el('label','','موعد التذكير'),when,el('label','','ملاحظة'),note,save);
   save.onclick=async()=>{const at=new Date(when.value).getTime();if(!when.value||!Number.isFinite(at)||at<=Date.now())return toast('اختَر وقتاً قادماً للتذكير','err');if('Notification'in window&&Notification.permission==='default')try{await Notification.requestPermission()}catch(_){}const rows=getChatReminders();rows.unshift({id:crypto.randomUUID(),chatId:chat.id,chatName:chat.name,at:new Date(at).toISOString(),note:note.value.trim(),fired:false});if(!putChatReminders(rows))return;close();toast('تم حفظ التذكير','ok');checkChatReminders()};
@@ -2813,7 +2813,7 @@ $('cmore').onclick = () => {
     !c.is_group && c.op && { icon: 'user-plus', label: 'إضافة إلى جهات الاتصال', fn: () => contactToggle(c.op) },
     { icon: 'pin', label: c.pref.pinned ? 'إلغاء التثبيت' : 'تثبيت المحادثة', fn: () => setPref('pinned') },
     { icon: 'star', label: c.pref.favorite ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة', fn: () => setPref('favorite') },
-    { icon: 'alarm-clock', label: 'ذكّرني بمتابعة هذه المحادثة', fn: () => openChatReminder(c) },
+    { icon: 'bell', label: 'ذكّرني بمتابعة هذه المحادثة', fn: () => openChatReminder(c) },
     { icon: 'calendar-clock', label: 'الرسائل المجدولة', fn: () => openScheduledMessages(c) },
     { icon: 'timer', label: 'الرسائل ذاتية الاختفاء', fn: () => setDisappearing(c) },
     { icon: 'bell-off', label: c.pref.muted ? 'إلغاء الكتم' : 'كتم الإشعارات', fn: () => setPref('muted') },
