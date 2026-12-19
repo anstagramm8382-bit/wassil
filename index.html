@@ -1271,7 +1271,7 @@ function itemNode(c) {
   pick.setAttribute('aria-pressed', selectedChatIds.has(c.id) ? 'true' : 'false');
   pick.innerHTML = selectedChatIds.has(c.id) ? '✓' : '';
   pick.onclick = e => { e.stopPropagation(); toggleChatSelection(c.id); };
-  d.append(pick, c.is_group ? groupAvatar(c.conv, 54) : avatar(c.op || { name: c.name }, 54, c.online));
+  d.append(c.is_group ? groupAvatar(c.conv, 54) : avatar(c.op || { name: c.name }, 54, c.online));
   const mid = el('div', 'mid'), r1 = el('div', 'row1'), r2 = el('div', 'row2');
   const nm = nameNode(c.name, c.verified);
   if (c.pref.muted) { const m = ic('bell-off'); m.style.cssText = 'width:15px;height:15px;color:var(--mut);margin-inline-start:6px'; nm.append(m); }
@@ -1279,7 +1279,7 @@ function itemNode(c) {
   r1.append(nm, el('span', 'tm' + (c.unread ? ' u' : ''), c.last ? listTime(c.last.created_at) : ''));
   r2.append(pvNode(c));
   if (c.unread) { const b = el('span', 'pill', c.unread > 99 ? '99+' : c.unread); if (c.pref.muted) b.style.background = '#3a4a78'; r2.append(b); }
-  mid.append(r1, r2); d.append(mid); d.onclick = () => chatSelectMode ? toggleChatSelection(c.id) : openChat(c); return d;
+  mid.append(r1, r2); d.append(mid, pick); d.onclick = () => chatSelectMode ? toggleChatSelection(c.id) : openChat(c); return d;
 }
 const ctime = c => c.last ? new Date(c.last.created_at).getTime() : 0;
 function renderStoryStrip() {
@@ -1307,6 +1307,7 @@ function renderStoryStrip() {
 function toggleChatSelection(id) {
   if (!chatSelectMode) setChatSelectMode(true);
   if (selectedChatIds.has(id)) selectedChatIds.delete(id); else selectedChatIds.add(id);
+  if (!selectedChatIds.size) { setChatSelectMode(false); return; }
   syncBulkChatBar(); renderLists();
 }
 function setChatSelectMode(on) {
@@ -1319,7 +1320,7 @@ function setChatSelectMode(on) {
 function syncBulkChatBar() {
   const bar = $('bulkChatBar'); if (!bar) return;
   bar.replaceChildren();
-  if (!chatSelectMode || nav !== 'home') { bar.classList.add('hide'); return; }
+  if (!chatSelectMode || !selectedChatIds.size || nav !== 'home') { bar.classList.add('hide'); return; }
   bar.classList.remove('hide');
   const ids = [...selectedChatIds], hasGroup = ids.some(id => chats.get(id)?.is_group);
   const count = el('b', '', 'تم تحديد ' + ids.length);
@@ -3205,7 +3206,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.8.4';
+const WASL_APP_VERSION = '1.8.5';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3711,7 +3712,7 @@ $('forgotpw').onclick = openPasswordReset;
 #selectChatsBtn{color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 45%,transparent);background:color-mix(in srgb,var(--pri) 10%,transparent);min-width:64px}
 #selectChatsBtn.on{background:var(--pri);color:#fff}
 .item.selected-chat{background:color-mix(in srgb,var(--pri) 12%,transparent)!important}
-.chat-select-circle{width:25px;height:25px;min-width:25px;border-radius:50%;border:2px solid #8b98ad;background:transparent;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1;flex:none;transition:background .15s,border-color .15s,transform .15s}
+.chat-select-circle{width:18px;height:18px;min-width:18px;border-radius:50%;border:2px solid #8b98ad;background:transparent;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:900;line-height:1;flex:none;transition:background .15s,border-color .15s,transform .15s}
 .chat-select-circle:active{transform:scale(.9)}
 .chat-select-circle.checked{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent)}
 .bulk-chat-bar{display:flex;align-items:center;gap:7px;padding:9px 10px;background:var(--bg2);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
@@ -3720,7 +3721,7 @@ $('forgotpw').onclick = openPasswordReset;
 .bulk-chat-action .ic{width:15px;height:15px}
 .bulk-chat-action:disabled{opacity:.35;cursor:not-allowed}
 .bulk-chat-action.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
-@media(max-width:390px){.bulk-chat-bar{gap:5px;padding:8px 7px}.bulk-chat-action{padding:0 8px;font-size:11px}.chat-select-circle{width:23px;height:23px;min-width:23px}}
+@media(max-width:390px){.bulk-chat-bar{gap:5px;padding:8px 7px}.bulk-chat-action{padding:0 8px;font-size:11px}.chat-select-circle{width:18px;height:18px;min-width:18px}}
 </style>
 </body>
 </html>
