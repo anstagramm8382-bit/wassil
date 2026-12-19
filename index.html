@@ -845,9 +845,9 @@ async function boot() {
   prof = p; const { data: receiptPermission } = await sb.rpc('wasl_can_view_receipt_details'); canViewReceiptDetails = !!receiptPermission; installWASLErrorTelemetry(); nload(); WASLTheme.applyForUser(me.id, false); PP.set(me.id, { id: me.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified, friend_id: p.friend_id });
   $('splash').classList.add('hide'); $('auth').classList.add('hide'); $('app').classList.remove('hide'); applyHomeBackground();
   sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle().then(({ data }) => { isStaff = !!data; $('adminSwitch').classList.toggle('hide', !isStaff); if (nav === 'prof') renderProfile(); }, () => {});
-  checkBan(); loadChats(); loadStories(); startRealtime(); setTimeout(openWASLFromPush, 500);
+  checkBan(); loadChats(); loadStories(); startRealtime(); syncFollowNotifs(); setTimeout(openWASLFromPush, 500);
   const ping = () => sb.from('wasl_profiles').update({ last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
-  ping(); refreshAccount(true); setInterval(() => { if (!document.hidden) { ping(); refreshAccount(); checkBan(); loadStories(); } }, 60000);
+  ping(); refreshAccount(true); setInterval(() => { if (!document.hidden) { ping(); refreshAccount(); checkBan(); loadStories(); syncFollowNotifs(); } }, 60000);
   setTimeout(showLoginAccessSetup, 650);
   return true;
 }
@@ -1148,12 +1148,7 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_poll_votes' }, () => { if (cur) paint(true); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_polls' }, () => { if (cur) paint(true); })
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wasl_follows', filter: 'following_id=eq.' + me.id }, async p => {
-      const row = p.new;
-      if (!row?.follower_id || row.follower_id === me.id) return;
-      await ensureProfiles([row.follower_id]);
-      const person = PP.get(row.follower_id);
-      const who = person ? dispName(person) : 'مستخدم جديد';
-      nnote('follow-' + row.follower_id + '-' + row.created_at, 'ok', who + ' بدأ بمتابعتك', 'صار هذا الحساب من متابعيك على وَصْل.', { banner: true });
+      await addFollowNotification(p.new, true);
     })
     .subscribe();
 }
@@ -1478,6 +1473,47 @@ const nkey = k => 'wasl_' + k + '_' + (me ? me.id : '');
 function nload() {
   try { NOTIF = JSON.parse(localStorage.getItem(nkey('notif')) || '[]'); } catch (_) { NOTIF = []; }
   try { NSET = { ...NSET, ...JSON.parse(localStorage.getItem(nkey('nset')) || '{}') }; } catch (_) {}
+}
+async function addFollowNotification(row, showAlert = false) {
+  if (!me || !row?.follower_id || row.follower_id === me.id) return false;
+  const id = 'follow-' + row.follower_id + '-' + row.created_at;
+  if (NOTIF.some(x => x.id === id)) return false;
+  await ensureProfiles([row.follower_id]);
+  const person = PP.get(row.follower_id);
+  const who = person ? dispName(person) : 'مستخدم جديد';
+  const title = who + ' بدأ بمتابعتك';
+  const body = 'صار هذا الحساب من متابعيك على وَصْل.';
+  const ts = Date.parse(row.created_at) || Date.now();
+  NOTIF.unshift({ id, type: 'sys', tone: 'ok', title, body, ts, read: false });
+  NOTIF = NOTIF.slice(0, 80);
+  nsave();
+  if (showAlert) { showBanner({ title, body, tone: 'ok', onTap: () => setNav('notif') }); ding(); buzz(); }
+  return true;
+}
+async function syncFollowNotifs() {
+  if (!me) return;
+  try {
+    const since = new Date(Date.now() - 90 * 86400000).toISOString();
+    const { data, error } = await sb.from('wasl_follows')
+      .select('follower_id,created_at')
+      .eq('following_id', me.id)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false })
+      .limit(80);
+    if (error) { console.warn('WASL follow notification sync:', error.message); return; }
+    const rows = data || [];
+    const missing = rows.filter(row => row?.follower_id && !NOTIF.some(x => x.id === 'follow-' + row.follower_id + '-' + row.created_at));
+    if (!missing.length) return;
+    await ensureProfiles([...new Set(missing.map(row => row.follower_id))]);
+    for (const row of missing) {
+      const person = PP.get(row.follower_id);
+      const who = person ? dispName(person) : 'مستخدم جديد';
+      NOTIF.push({ id: 'follow-' + row.follower_id + '-' + row.created_at, type: 'sys', tone: 'ok', title: who + ' بدأ بمتابعتك', body: 'صار هذا الحساب من متابعيك على وَصْل.', ts: Date.parse(row.created_at) || Date.now(), read: false });
+    }
+    NOTIF.sort((a, b) => b.ts - a.ts);
+    NOTIF = NOTIF.slice(0, 80);
+    nsave();
+  } catch (e) { console.warn('WASL follow notification sync:', e?.message || e); }
 }
 function nsave() { try { localStorage.setItem(nkey('notif'), JSON.stringify(NOTIF.slice(0, 80))); } catch (_) {} renderPills(); if (nav === 'notif') renderNotif(); }
 const ICONS = { ok: 'check', warn: 'alert', ban: 'ban', removed: 'alert', story: 'image', admin: 'shield' };
@@ -3053,7 +3089,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.6';
+const WASL_APP_VERSION = '1.7.7';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
