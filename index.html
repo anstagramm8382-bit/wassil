@@ -614,14 +614,43 @@ async function compactImageFile(file) {
 const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.ceil(b / 1024) + ' KB';
 const pub = (b, p) => p ? sb.storage.from(b).getPublicUrl(p).data.publicUrl : '';
 const sigCache = new Map();
+const avatarUrlCache = new Map(), avatarLoadCache = new Map();
 function hydrateAvatar(node, bucket, path) {
   if (!node || !path) return;
-  const apply = url => { if (url) { node.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")'; node.style.backgroundSize = 'cover'; node.style.backgroundPosition = 'center'; node.textContent = ''; } };
-  const publicUrl = pub(bucket, path);
-  const probe = new Image();
-  probe.onload = () => apply(publicUrl);
-  probe.onerror = async () => { try { const url = await signed(bucket, path); if (url) { const check = new Image(); check.onload = () => apply(url); check.src = url; } } catch (_) {} };
-  probe.src = publicUrl;
+  const key = bucket + '/' + path;
+  const apply = url => {
+    if (!url || !node.isConnected) return;
+    node.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")';
+    node.style.backgroundSize = 'cover';
+    node.style.backgroundPosition = 'center';
+    node.textContent = '';
+  };
+  if (avatarUrlCache.has(key)) { apply(avatarUrlCache.get(key)); return; }
+  let pending = avatarLoadCache.get(key);
+  if (!pending) {
+    pending = new Promise(resolve => {
+      const publicUrl = pub(bucket, path), probe = new Image();
+      probe.onload = () => resolve(publicUrl);
+      probe.onerror = async () => {
+        try {
+          const url = await signed(bucket, path);
+          if (!url) return resolve('');
+          const check = new Image();
+          check.onload = () => resolve(url);
+          check.onerror = () => resolve('');
+          check.src = url;
+        } catch (_) { resolve(''); }
+      };
+      probe.onerror = probe.onerror.bind(probe);
+      probe.src = publicUrl;
+    }).then(url => {
+      if (url) avatarUrlCache.set(key, url);
+      avatarLoadCache.delete(key);
+      return url;
+    });
+    avatarLoadCache.set(key, pending);
+  }
+  pending.then(apply).catch(() => {});
 }
 async function signed(b, p) {
   const k = b + '/' + p, c = sigCache.get(k); if (c && c.exp > Date.now()) return c.url;
