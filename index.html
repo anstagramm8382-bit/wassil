@@ -1129,6 +1129,7 @@ async function startCall(type){
  try{
   const {data:session,error}=await sb.from('wasl_call_sessions').insert({conversation_id:c.id,caller_id:me.id,callee_id:peer,call_type:type}).select().single();
   if(error){stream.getTracks().forEach(t=>t.stop());throw error;}
+  waslPushInvoke({ action: 'send-call', call_id: session.id }).catch(e => console.warn('WASL call push failed:', e?.message || e));
   activeCall={id:session.id,session,caller:true,type,peer,stream,muted:false,camOff:false,facing:'user',pendingIce:[]};
   const {data:peerProfile}=await sb.from('wasl_public_profiles').select('display_name,username,avatar_url').eq('id',peer).maybeSingle();callOverlay(peerProfile?.display_name||peerProfile?.username||c.name,false,type,peerProfile?.avatar_url);await makePeer(activeCall);await subscribeCall(session.id);
   const offer=await activeCall.pc.createOffer();await activeCall.pc.setLocalDescription(offer);await addCallSignal('offer',offer);
