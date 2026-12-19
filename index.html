@@ -2279,18 +2279,21 @@ async function openStory(gi, si) {
     const rp = el('button', 'btn', 'رد على القصة'); rp.type = 'button';
     rp.onclick = async e => {
       e.stopPropagation();
-      const v = await ask({ title: 'الرد على القصة', fields: [{ id: 't', label: 'ردّك', required: true, max: 500 }], ok: 'إرسال' });
-      if (!v) return;
-      const body = '↩ رد على قصتك: ' + v.t.trim();
-      rp.disabled = true; rp.textContent = 'جارٍ إرسال الرد…';
+      rp.disabled = true; rp.textContent = 'اكتب ردّك…';
       try {
+        // Start opening the direct conversation while the user is typing.
+        // This overlaps the network round-trip with the reply dialog instead of
+        // making the user wait after pressing Send.
         const existing = [...chats.values()].find(c => !c.is_group && c.op?.id === s.user_id);
-        let cid = existing?.id;
-        if (!cid) {
-          const { data, error: startError } = await sb.rpc('wasl_start_direct', { other: s.user_id });
-          if (startError) throw startError;
-          cid = data;
-        }
+        const directPromise = existing
+          ? Promise.resolve({ data: existing.id, error: null })
+          : sb.rpc('wasl_start_direct', { other: s.user_id });
+        const v = await ask({ title: 'الرد على القصة', fields: [{ id: 't', label: 'ردّك', required: true, max: 500 }], ok: 'إرسال' });
+        if (!v) return;
+        const body = '↩ رد على قصتك: ' + v.t.trim();
+        rp.textContent = 'جارٍ إرسال الرد…';
+        const { data: cid, error: startError } = await directPromise;
+        if (startError) throw startError;
         const { data: replyMsg, error } = await sb.from('wasl_messages').insert({ conversation_id: cid, sender_id: me.id, body }).select().single();
         if (error) throw error;
         sendWASLMessagePush(replyMsg);
@@ -3089,7 +3092,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.7';
+const WASL_APP_VERSION = '1.7.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
