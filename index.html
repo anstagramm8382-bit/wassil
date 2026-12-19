@@ -462,6 +462,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
     <div class="topbar">
       <button class="ibtn" id="menuBtn" aria-label="القائمة"><svg class="ic"><use href="#i-menu"/></svg></button>
       <div class="brand"><img class="wasl-mark mini-mark" src="logo.png" alt=""><div>وَصْل<small>WASL</small></div></div>
+      <button class="ibtn hide" id="selectChatsBtn" type="button" aria-label="تحديد المحادثات" title="تحديد المحادثات" style="width:auto;padding:0 10px;border-radius:12px;font-size:13px;font-weight:800">تحديد</button>
       <button class="ibtn" id="searchBtn" aria-label="بحث"><svg class="ic"><use href="#i-search"/></svg></button>
       <a class="ibtn hide" id="adminSwitch" href="admin.html" aria-label="لوحة الإدارة" title="لوحة الإدارة" style="text-decoration:none;color:#8db4ff"><svg class="ic"><use href="#i-shield"/></svg></a>
     </div>
@@ -471,6 +472,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button class="tab" data-t="groups">المجموعات</button>
       
     </div>
+    <div id="bulkChatBar" class="bulk-chat-bar hide"></div>
     <div class="panes" id="panes">
       <div class="pane" id="p-chats"></div>
       <div class="pane hide" id="p-groups"></div>
@@ -570,6 +572,7 @@ function fe(e) {
 }
 let toastT = 0;
 let chatFilter = 'all', reactionCache = new Map(), reactionLoaded = new Set(), scheduledRunnerBusy = false;
+let chatSelectMode = false, selectedChatIds = new Set();
 function toast(msg, kind) { document.querySelectorAll('.toast').forEach(t => t.remove()); const t = el('div', 'toast ' + (kind || ''), msg); document.body.append(t); clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 3600); }
 const hourWords = ['الثانية عشرة','الواحدة','الثانية','الثالثة','الرابعة','الخامسة','السادسة','السابعة','الثامنة','التاسعة','العاشرة','الحادية عشرة'];
 function minuteWords(n) {
@@ -1261,8 +1264,14 @@ function renderPills() {
 }
 const qv = () => $('q').value.trim().toLowerCase();
 function itemNode(c) {
-  const d = el('div', 'item' + (cur && cur.id === c.id ? ' on' : '')); d.setAttribute('role', 'button');
-  d.append(c.is_group ? groupAvatar(c.conv, 54) : avatar(c.op || { name: c.name }, 54, c.online));
+  const d = el('div', 'item' + (cur && cur.id === c.id ? ' on' : '') + (selectedChatIds.has(c.id) ? ' selected-chat' : ''));
+  d.setAttribute('role', 'button');
+  const pick = el('button', 'chat-select-circle' + (selectedChatIds.has(c.id) ? ' checked' : ''));
+  pick.type = 'button'; pick.setAttribute('aria-label', selectedChatIds.has(c.id) ? 'إلغاء تحديد ' + c.name : 'تحديد ' + c.name);
+  pick.setAttribute('aria-pressed', selectedChatIds.has(c.id) ? 'true' : 'false');
+  pick.innerHTML = selectedChatIds.has(c.id) ? '✓' : '';
+  pick.onclick = e => { e.stopPropagation(); toggleChatSelection(c.id); };
+  d.append(pick, c.is_group ? groupAvatar(c.conv, 54) : avatar(c.op || { name: c.name }, 54, c.online));
   const mid = el('div', 'mid'), r1 = el('div', 'row1'), r2 = el('div', 'row2');
   const nm = nameNode(c.name, c.verified);
   if (c.pref.muted) { const m = ic('bell-off'); m.style.cssText = 'width:15px;height:15px;color:var(--mut);margin-inline-start:6px'; nm.append(m); }
@@ -1270,7 +1279,7 @@ function itemNode(c) {
   r1.append(nm, el('span', 'tm' + (c.unread ? ' u' : ''), c.last ? listTime(c.last.created_at) : ''));
   r2.append(pvNode(c));
   if (c.unread) { const b = el('span', 'pill', c.unread > 99 ? '99+' : c.unread); if (c.pref.muted) b.style.background = '#3a4a78'; r2.append(b); }
-  mid.append(r1, r2); d.append(mid); d.onclick = () => openChat(c); return d;
+  mid.append(r1, r2); d.append(mid); d.onclick = () => chatSelectMode ? toggleChatSelection(c.id) : openChat(c); return d;
 }
 const ctime = c => c.last ? new Date(c.last.created_at).getTime() : 0;
 function renderStoryStrip() {
@@ -1295,6 +1304,59 @@ function renderStoryStrip() {
   ids.slice(1).forEach(id=>strip.append(make(id)));
   p.append(strip);
 }
+function toggleChatSelection(id) {
+  if (!chatSelectMode) setChatSelectMode(true);
+  if (selectedChatIds.has(id)) selectedChatIds.delete(id); else selectedChatIds.add(id);
+  syncBulkChatBar(); renderLists();
+}
+function setChatSelectMode(on) {
+  chatSelectMode = !!on;
+  if (!chatSelectMode) selectedChatIds.clear();
+  const b = $('selectChatsBtn');
+  if (b) { b.classList.toggle('hide', nav !== 'home'); b.textContent = chatSelectMode ? 'إلغاء' : 'تحديد'; b.classList.toggle('on', chatSelectMode); }
+  syncBulkChatBar(); renderLists();
+}
+function syncBulkChatBar() {
+  const bar = $('bulkChatBar'); if (!bar) return;
+  bar.replaceChildren();
+  if (!chatSelectMode || nav !== 'home') { bar.classList.add('hide'); return; }
+  bar.classList.remove('hide');
+  const ids = [...selectedChatIds], hasGroup = ids.some(id => chats.get(id)?.is_group);
+  const count = el('b', '', 'تم تحديد ' + ids.length);
+  const action = (label, icon, fn, bad=false, disabled=false) => {
+    const b=el('button','bulk-chat-action'+(bad?' danger':'') ,label); b.type='button'; b.prepend(ic(icon)); b.disabled=disabled; b.onclick=fn; return b;
+  };
+  bar.append(count);
+  bar.append(action('كمقروء','check-check',()=>runBulkChatAction('read')));
+  bar.append(action(showArch?'إخراج':'أرشفة',showArch?'archive-restore':'archive',()=>runBulkChatAction('archive')));
+  bar.append(action('حذف','trash',()=>runBulkChatAction('delete'),true,!ids.length||hasGroup));
+  bar.append(action('إلغاء','x',()=>setChatSelectMode(false),false,false));
+}
+async function runBulkChatAction(kind) {
+  const ids=[...selectedChatIds]; if(!ids.length)return toast('حدد محادثة واحدة على الأقل');
+  if(kind==='delete'){
+    if(ids.some(id=>chats.get(id)?.is_group))return toast('حذف المجموعات غير متاح من هذا التحديد');
+    const ok=await ask({title:'حذف المحادثات المحددة؟',text:'ستُحذف من قائمتك فقط، ولن تُحذف رسائل الطرف الآخر.',ok:'حذف',danger:true});
+    if(!ok)return;
+    for(const id of ids){const {error}=await sb.rpc('wasl_delete_direct_conversation',{p_conversation:id});if(error)return toast(fe(error),'err');}
+    setChatSelectMode(false); await loadChats(); return toast('تم حذف المحادثات المحددة','ok');
+  }
+  if(kind==='read'){
+    for(const id of ids){const {error}=await sb.rpc('wasl_mark_conversation_read',{p_conversation:id});if(error)return toast(fe(error),'err');const c=chats.get(id);if(c)c.unread=0;}
+    setChatSelectMode(false); renderLists(); renderPills(); return toast('تم اعتبار المحادثات مقروءة','ok');
+  }
+  if(kind==='archive'){
+    for(const id of ids){
+      const c=chats.get(id); if(!c)continue;
+      const next={conversation_id:id,user_id:me.id,pinned:!!c.pref.pinned,muted:!!c.pref.muted,archived:!showArch,favorite:!!c.pref.favorite,chat_theme:c.pref.chat_theme||'default'};
+      const {error}=await sb.from('wasl_conversation_preferences').upsert(next,{onConflict:'conversation_id,user_id'});
+      if(error)return toast(fe(error),'err');
+      c.pref={...c.pref,archived:!showArch};
+    }
+    setChatSelectMode(false); await loadChats(); return toast(showArch?'تم إخراج المحادثات من الأرشيف':'تمت أرشفة المحادثات','ok');
+  }
+}
+$('selectChatsBtn').onclick=()=>setChatSelectMode(!chatSelectMode);
 function renderLists() {
   const f = qv(), arr = [...chats.values()].filter(c => !!c.pref.archived === showArch && (!f || c.name.toLowerCase().includes(f)) && (showArch || chatFilter === 'all' || (chatFilter === 'unread' && c.unread > 0) || (chatFilter === 'favorites' && !!c.pref.favorite)))
     .sort((a, b) => Number(!!b.pref.pinned) - Number(!!a.pref.pinned) || Number(!!b.pref.favorite) - Number(!!a.pref.favorite) || ctime(b) - ctime(a));
@@ -1454,7 +1516,8 @@ function setNav(n) {
   if (typeof WASLTheme !== 'undefined' && n !== 'prof') WASLTheme.cancelPreview();
   nav = n; syncBnav();
   $('p-notif').classList.toggle('hide', n !== 'notif'); $('p-prof').classList.toggle('hide', n !== 'prof'); $('p-contacts').classList.toggle('hide', n !== 'contacts');
-  $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home');
+  $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('selectChatsBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home');
+  if(n!=='home' && chatSelectMode)setChatSelectMode(false);
   if (n !== 'home') $('searchbar').classList.add('hide');
   setTab(tab); applyHomeBackground(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
 }
@@ -3142,7 +3205,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.8.2';
+const WASL_APP_VERSION = '1.8.3';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3643,6 +3706,21 @@ $('forgotpw').onclick = openPasswordReset;
 @media(max-width:390px){.ig-profile-cover{height:150px}.ig-profile-avatar{width:88px!important;height:88px!important;flex-basis:88px}.ig-profile-identity{margin-top:-40px;padding-inline:12px!important;gap:8px}.ig-profile-stats{padding:7px 5px;gap:5px}.ig-profile-stat b{font-size:17px}.ig-profile-stat span{font-size:10px}.ig-profile-details{padding:14px!important}}
 @media(min-width:700px){.public-profile-overlay .public-profile-sheet{max-width:680px}.ig-profile-cover{height:220px;border-radius:18px;margin-top:8px}.ig-profile-identity{padding-inline:24px!important;margin-top:-52px}.ig-profile-stats{max-width:350px}.ig-profile-details{margin-inline:8px!important}.public-profile-actions{margin-inline:8px!important}}
 @media(prefers-reduced-motion:no-preference){.ig-profile-cover{animation:waslCoverFade .45s ease-out both}.ig-profile-details{animation:waslProfileRise .38s ease-out both}@keyframes waslCoverFade{from{opacity:.5;transform:translateY(-5px)}to{opacity:1;transform:none}}@keyframes waslProfileRise{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:none}}}
+</style>
+<style id="wasl-chat-multiselect-v183">
+#selectChatsBtn{color:var(--pri);border:1px solid color-mix(in srgb,var(--pri) 45%,transparent);background:color-mix(in srgb,var(--pri) 10%,transparent);min-width:64px}
+#selectChatsBtn.on{background:var(--pri);color:#fff}
+.item.selected-chat{background:color-mix(in srgb,var(--pri) 12%,transparent)!important}
+.chat-select-circle{width:25px;height:25px;min-width:25px;border-radius:50%;border:2px solid #8b98ad;background:transparent;color:#fff;display:grid;place-items:center;font-size:14px;font-weight:900;line-height:1;flex:none;transition:background .15s,border-color .15s,transform .15s}
+.chat-select-circle:active{transform:scale(.9)}
+.chat-select-circle.checked{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 18%,transparent)}
+.bulk-chat-bar{display:flex;align-items:center;gap:7px;padding:9px 10px;background:var(--bg2);border-bottom:1px solid var(--line);overflow-x:auto;flex:none}
+.bulk-chat-bar>b{font-size:12px;white-space:nowrap;margin-inline-end:auto;color:var(--mut)}
+.bulk-chat-action{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:36px;padding:0 10px;border-radius:11px;background:var(--sf);border:1px solid var(--line);font-size:12px;font-weight:800;white-space:nowrap;flex:none}
+.bulk-chat-action .ic{width:15px;height:15px}
+.bulk-chat-action:disabled{opacity:.35;cursor:not-allowed}
+.bulk-chat-action.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
+@media(max-width:390px){.bulk-chat-bar{gap:5px;padding:8px 7px}.bulk-chat-action{padding:0 8px;font-size:11px}.chat-select-circle{width:23px;height:23px;min-width:23px}}
 </style>
 </body>
 </html>
