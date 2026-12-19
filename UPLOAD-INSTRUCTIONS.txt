@@ -1,21 +1,26 @@
-WASL v1.2.0 — حزمة تحديث ملفات الموقع فقط
+WASL | وَصْل — current GitHub Pages deployment notes (2026-12-19)
 
-ارفع محتويات هذه الحزمة إلى جذر المستودع:
-anstagramm8382-bit/almamore36
+Active repository:
+https://github.com/anstagramm8382-bit/wassil
 
-الملفات المضمنة:
-- index.html
-- admin.html
-- wasl-v2.css
-- wasl-theme.js
-- wasl-admin-v2.css
-- sw.js
-- manifest.json
-- app-version.json
-- WASL-CHANGES.md
+Published site:
+https://anstagramm8382-bit.github.io/wassil/
 
-مهم:
-- لا تستبدل config.js؛ اترك إعدادات Supabase الحالية كما هي.
-- لم تُضمّن أي ملفات SQL أو schema أو migrations.
-- لم تُضمّن ملفات Supabase Edge Function؛ الدالة wasl-admin-accounts موجودة ونشطة حالياً.
-- لا تحذف أي ملفات أخرى من المستودع.
+Admin page:
+https://anstagramm8382-bit.github.io/wassil/admin.html
+
+The default branch is main. The site is deployed by the repository's GitHub Actions workflow after changes are pushed.
+
+For frontend-only releases:
+1. Edit the existing source files in the repository; do not replace the repository with an old package.
+2. Update app-version.json with the new version and Arabic release notes.
+3. Increment the VERSION cache key in sw.js so clients can receive the new shell.
+4. Validate JavaScript syntax, especially every inline script in index.html and admin.html.
+5. Push changes to main and wait for GitHub Actions.
+6. Confirm the successful run's head_sha matches the current main branch commit SHA before announcing availability.
+
+Supabase protection:
+- Do not replace config.js.
+- Do not run schema.sql or migrations on production.
+- Do not change Supabase project settings, Auth, RLS, Storage, functions, tables, or existing data without explicit approval.
+- Never put service-role keys or other secrets in frontend files or GitHub.
