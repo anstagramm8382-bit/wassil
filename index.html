@@ -2032,7 +2032,13 @@ function renderProfile() {
   const ring = el('div', 'pf-ring'); ring.append(avatar(prof, 106));
   const nameBox = el('div', 'pf-name'); nameBox.append(nameNode(prof.display_name || visibleId, prof.is_verified));
   const chip = el('button', 'pf-chip'); chip.type = 'button'; chip.setAttribute('aria-label', 'نسخ معرف المستخدم'); chip.append(el('span', '', visibleId), ic('copy')); chip.onclick = copyId;
-  hero.append(ring, nameBox, chip);
+  hero.append(ring, nameBox);
+  if (isStaff) {
+    const roleTag = el('div', 'pf-role-owner');
+    roleTag.append(el('span', 'pf-role-star', '✦'), el('span', '', 'مدير التطبيق'));
+    hero.append(roleTag);
+  }
+  hero.append(chip);
   if (prof.bio) hero.append(el('p', 'pf-bio', prof.bio));
   const meta = el('div', 'pf-meta'); meta.append(el('span', '', 'انضممت ' + new Date(prof.created_at).toLocaleDateString('ar', { year: 'numeric', month: 'long' })));
   if (prof.location_text) meta.append(el('span', '', '📍 ' + prof.location_text));
@@ -3310,7 +3316,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.9.4';
+const WASL_APP_VERSION = '1.9.5';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
