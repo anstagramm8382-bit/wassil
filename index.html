@@ -805,6 +805,52 @@ $('go').onclick = async () => {
   } catch (e) { $('err').textContent = fe(e); }
   finally { $('go').disabled = false; }
 };
+const WASL_SAVED_ACCOUNTS_KEY = 'wasl_saved_accounts_v1';
+function getSavedWASLAccounts() {
+  try {
+    const list = JSON.parse(localStorage.getItem(WASL_SAVED_ACCOUNTS_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(x => x && typeof x.username === 'string' && /^[a-z0-9]{1,20}$/i.test(x.username)) : [];
+  } catch (_) { return []; }
+}
+function rememberWASLAccount(username) {
+  const id = String(username || '').trim().toLowerCase();
+  if (!id) return;
+  const list = getSavedWASLAccounts().filter(x => x.username.toLowerCase() !== id);
+  list.unshift({ username: id, added_at: new Date().toISOString() });
+  try { localStorage.setItem(WASL_SAVED_ACCOUNTS_KEY, JSON.stringify(list.slice(0, 10))); } catch (_) {}
+}
+async function completeWASLAccountLogin(username, password) {
+  const id = String(username || '').trim().toLowerCase();
+  if (!validLoginUsername(id)) throw new Error('المعرّف يجب أن يكون 4–20 خانة إنكليزية أو أرقاماً');
+  if (String(password || '').length < 8) throw new Error('كلمة المرور يجب أن تكون 8 أحرف على الأقل');
+  const nextClient = mkClient(true);
+  await waslSecureLogin(id, password, nextClient);
+  sb = nextClient;
+  rememberWASLAccount(id);
+  location.reload();
+}
+async function switchWASLAccount(username) {
+  const v = await ask({ title: 'التبديل إلى @' + username, text: 'أدخل كلمة مرور هذا الحساب لتأكيد هويتك.', fields: [{ id: 'password', type: 'password', label: 'كلمة المرور', required: true }], ok: 'تبديل الحساب' });
+  if (!v) return;
+  try { await completeWASLAccountLogin(username, v.password); }
+  catch (e) { toast(fe(e), 'err'); }
+}
+async function addWASLAccount() {
+  const v = await ask({ title: 'إضافة حساب وَصْل', text: 'سجّل الدخول بحساب موجود أو أنشئ حساباً جديداً. ستبقى الحسابات الأخرى محفوظة على هذا الجهاز.', fields: [{ id: 'mode', type: 'select', label: 'نوع العملية', options: [['login', 'إضافة حساب موجود'], ['register', 'إنشاء حساب جديد']] }, { id: 'username', label: 'اسم المستخدم', required: true, max: 20, placeholder: 'مثال: ali2' }, { id: 'password', type: 'password', label: 'كلمة المرور (8 أحرف على الأقل)', required: true }], ok: 'إضافة الحساب' });
+  if (!v) return;
+  const id = String(v.username || '').trim().toLowerCase();
+  if (!validUsername(id)) return toast('المعرّف يجب أن يكون 4–20 خانة إنكليزية أو أرقاماً', 'err');
+  if (v.password.length < 8) return toast('كلمة المرور يجب أن تكون 8 أحرف على الأقل', 'err');
+  try {
+    if (v.mode === 'register') {
+      if (!(await usernameCheck(id))) throw new Error('هذا المعرّف محجوز، اختر غيره');
+      const response = await fetch(WASL_FUNCTION_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY }, body: JSON.stringify({ action: 'register', username: id, password: v.password }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || (data.error === 'username_taken' ? 'المعرّف محجوز' : 'تعذّر إنشاء الحساب'));
+    }
+    await completeWASLAccountLogin(id, v.password);
+  } catch (e) { toast(fe(e), 'err'); }
+}
 async function logout() {
   if (rtChan) { try { sb.removeChannel(rtChan); } catch (_) {} }
   await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload();
@@ -847,7 +893,7 @@ async function boot() {
   me = session.user;
   const { data: p } = await sb.from('wasl_profiles').select('*').eq('id', me.id).single();
   if (!p) { await sb.auth.signOut({ scope: 'local' }); $('err').textContent = 'لا يوجد حساب وَصْل لهذا المستخدم'; return false; }
-  prof = p; const { data: receiptPermission } = await sb.rpc('wasl_can_view_receipt_details'); canViewReceiptDetails = !!receiptPermission; installWASLErrorTelemetry(); nload(); WASLTheme.applyForUser(me.id, false); PP.set(me.id, { id: me.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified, friend_id: p.friend_id });
+  prof = p; rememberWASLAccount(p.username); const { data: receiptPermission } = await sb.rpc('wasl_can_view_receipt_details'); canViewReceiptDetails = !!receiptPermission; installWASLErrorTelemetry(); nload(); WASLTheme.applyForUser(me.id, false); PP.set(me.id, { id: me.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified, friend_id: p.friend_id });
   $('splash').classList.add('hide'); $('auth').classList.add('hide'); $('app').classList.remove('hide'); applyHomeBackground();
   sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle().then(({ data }) => { isStaff = !!data; $('adminSwitch').classList.toggle('hide', !isStaff); if (nav === 'prof') renderProfile(); }, () => {});
   checkBan(); loadChats(); loadStories(); startRealtime(); syncFollowNotifs(); setTimeout(openWASLFromPush, 500);
@@ -2166,6 +2212,19 @@ function renderProfile() {
   };
   pwCard.append(newPw, pwErr, pwSave);
 
+  // ── الحسابات المتعددة ──
+  const accountCard = el('div', 'pf-card');
+  accountCard.append(el('h4', '', 'تبديل الحساب'));
+  accountCard.append(el('p', 'mut', 'أضف أكثر من حساب وَصْل على هذا الجهاز، وانتقل بينها. لن نحفظ كلمات المرور؛ سيُطلب تأكيد كلمة المرور عند التبديل.'));
+  const accountList = el('div', 'pf-list');
+  getSavedWASLAccounts().forEach(a => {
+    const active = String(a.username).toLowerCase() === String(prof.username || '').toLowerCase();
+    accountList.append(row('user', '@' + a.username, active ? 'الحساب الحالي' : 'اضغط للتبديل إلى هذا الحساب', active ? () => toast('هذا هو الحساب المستخدم حالياً') : () => switchWASLAccount(a.username), active ? 'active' : ''));
+  });
+  const addAccountBtn = el('button', 'btn sec', '＋ إضافة حساب آخر');
+  addAccountBtn.type = 'button'; addAccountBtn.onclick = addWASLAccount;
+  accountCard.append(accountList, addAccountBtn);
+
   // ── الحساب ──
   const accRows = el('div', 'pf-list glass');
   accRows.append(row('logout', 'تسجيل الخروج', null, logout, 'bad'));
@@ -2179,6 +2238,7 @@ function renderProfile() {
     section('الإشعارات والخصوصية', glassCard(profilePushSettingsCard()), glassCard(receiptAccessSettingsCard())),
     section('التطبيق', appRows, glassCard(buildVersionInfoCard())),
     section('أمان الحساب', pwCard),
+    section('الحسابات', accountCard),
     section('الحساب', accRows, dz)
   );
   p.append(cv, page);
@@ -3317,7 +3377,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.9.7';
+const WASL_APP_VERSION = '1.9.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
