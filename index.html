@@ -353,7 +353,7 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 </style>
 <link rel="stylesheet" href="wasl-v2.css">
 <link rel="stylesheet" href="wasl-tg.css">
-<link rel="stylesheet" href="wasl-glass.css">
+<link rel="stylesheet" href="wasl-glass.css">\n<link rel="stylesheet" href="wasl-neon.css">
 
 <style id="wasl-v140-css">
 @media(min-width:900px){#chat{position:relative}}
@@ -3316,7 +3316,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.9.5';
+const WASL_APP_VERSION = '1.9.6';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
