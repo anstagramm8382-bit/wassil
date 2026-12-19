@@ -2022,7 +2022,8 @@ function renderStories(err) {
   const mineG = SG.find(a => a[0].user_id === me.id);
   const my = el('div', 'item'), rr = el('div', 'ring' + (mineG ? '' : ' add')); rr.append(avatar(prof, 52)); my.append(rr);
   const mid = el('div', 'mid'); mid.append(el('div', 'nm', 'قصتي'), el('div', 'pv', mineG ? mineG.length + ' قصة · اضغط للعرض' : 'اضغط لإضافة قصة')); my.append(mid);
-  my.append(ibtn('plus', 'إضافة قصة', e => { e.stopPropagation(); $('sfile').click(); }));
+  my.append(ibtn('camera', 'التقاط بالكاميرا', e => { e.stopPropagation(); openStoryCamera(); }));
+  my.append(ibtn('plus', 'اختيار صورة أو فيديو', e => { e.stopPropagation(); $('sfile').click(); }));
   my.onclick = () => mineG ? openStory(SG.indexOf(mineG), 0) : $('sfile').click(); p.append(my);
   if (err) { p.append(el('div', 'empty', fe(err))); return; }
   const others = SG.filter(a => a[0].user_id !== me.id);
@@ -2034,8 +2035,53 @@ function renderStories(err) {
   });
   if (!others.length) p.append(el('div', 'empty', 'لا توجد قصص من الآخرين الآن'));
 }
-$('sfile').onchange = async e => {
-  const f=e.target.files[0];e.target.value='';if(!f)return;
+
+async function openStoryCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) return toast('الكاميرا تحتاج فتح وَصْل عبر HTTPS ومتصفح حديث','err');
+  let stream=null, facing='user', closed=false, video=null;
+  const stopStream=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}};
+  modal((sh,close)=>{
+    sh.append(el('h3','','تصوير قصة جديدة'));
+    video=el('video','wasl-camera-preview');video.autoplay=true;video.playsInline=true;video.muted=true;
+    sh.append(video);
+    const hint=el('div','mut','الكاميرا الأمامية تعمل الآن. اضغط قلب الكاميرا للتبديل إلى الخلفية.');hint.style.margin='8px 0';sh.append(hint);
+    const actions=el('div','acts');
+    const cancel=el('button','btn sec','إلغاء');cancel.type='button';cancel.onclick=close;
+    const flip=el('button','btn sec','قلب الكاميرا');flip.type='button';
+    const shot=el('button','btn','التقاط الصورة');shot.type='button';
+    actions.append(cancel,flip,shot);sh.append(actions);
+    const start=async()=>{
+      flip.disabled=true;shot.disabled=true;
+      try{
+        let next;
+        try{next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:facing},width:{ideal:1280},height:{ideal:720}}});}
+        catch(_){next=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing}}});}
+        if(closed){next.getTracks().forEach(t=>t.stop());return;}
+        const previous=stream;stream=next;video.srcObject=next;
+        await video.play().catch(()=>{});
+        if(previous)previous.getTracks().forEach(t=>t.stop());
+        hint.textContent=facing==='user'?'الكاميرا الأمامية':'الكاميرا الخلفية';
+      }catch(err){toast('تعذّر تشغيل الكاميرا: '+(err?.message||'تحقق من الإذن'),'err');}
+      finally{if(!closed){flip.disabled=false;shot.disabled=false;}}
+    };
+    flip.onclick=async()=>{facing=facing==='user'?'environment':'user';await start();};
+    shot.onclick=()=>{
+      if(!video?.videoWidth||!video?.videoHeight)return toast('انتظر حتى تفتح الكاميرا','err');
+      const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+      const ctx=canvas.getContext('2d');if(!ctx)return toast('تعذّر التقاط الصورة','err');
+      ctx.drawImage(video,0,0,canvas.width,canvas.height);
+      canvas.toBlob(blob=>{
+        if(!blob)return toast('تعذّر حفظ الصورة','err');
+        const file=new File([blob],'wasl-story-'+Date.now()+'.jpg',{type:'image/jpeg'});
+        close();processStoryFile(file);
+      },'image/jpeg',0.92);
+    };
+    start();
+  },false,()=>{closed=true;stopStream();});
+}
+
+async function processStoryFile(f) {
+  if(!f)return;
   if(!/^image\//.test(f.type)&&!/^video\//.test(f.type))return toast('اختر صورة أو فيديو صالحاً','err');
   if(f.size>MAXMB*1048576)return toast('الحجم الأقصى '+MAXMB+'MB','err');
   const isVideo=f.type.startsWith('video'),previewUrl=URL.createObjectURL(f);
@@ -2063,7 +2109,8 @@ $('sfile').onchange = async e => {
     const {error}=await sb.from('wasl_stories').insert({media_path:path,media_type:isVideo?'video':'image',audience,keep_archive:archive});
     if(error)throw error;toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين','ok');loadStories();
   }catch(x){prog(0);toast(fe(x),'err');}
-};
+}
+$('sfile').onchange = e => { const f=e.target.files?.[0]; e.target.value=''; processStoryFile(f); };
 let svTimer = 0;
 async function openStory(gi, si) {
   clearTimeout(svTimer); document.getElementById('sv')?.remove(); const arr = SG[gi]; if (!arr) return;
@@ -3322,6 +3369,7 @@ $('forgotpw').onclick = openPasswordReset;
 .story-audience-option small{color:var(--mut);font-size:12px;margin-top:3px}
 .story-views-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .story-views-list{max-height:55vh;overflow:auto}
+.wasl-camera-preview{display:block;width:100%;max-height:62vh;min-height:260px;object-fit:contain;background:#050912;border-radius:16px;margin:10px 0;}
 </style>
 \n</body>
 </html>
