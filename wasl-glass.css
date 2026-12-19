@@ -137,3 +137,7 @@
 @media(max-width:380px){#p-prof .pf-cover{height:224px}#p-prof .pf-page{margin-top:-104px;padding-inline:12px}#p-prof .pf-hero-premium{padding-inline:14px}#p-prof .pf-name,#p-prof .pf-name .nm{font-size:22px!important}}
 @media(prefers-reduced-motion:no-preference){#p-prof .pf-hero-premium{animation:waslProfileRise .42s cubic-bezier(.2,.75,.25,1) both}#p-prof .pf-q{transition:transform .18s ease,border-color .18s ease,background .18s ease}#p-prof .pf-q:active{transform:translateY(1px) scale(.97)}}
 @keyframes waslProfileRise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* WASL 1.9.1 — prevent avatar ring clipping */
+#p-prof .pf-hero-premium{overflow:visible}
+#p-prof .pf-hero-premium .pf-ring{position:relative;z-index:2;flex-shrink:0}
