@@ -23,7 +23,8 @@ self.addEventListener('push', event => {
     badge: icon,
     tag: data.tag || 'wasl-notification',
     data: { url: target },
-    renotify: true
+    renotify: true,
+    requireInteraction: !!data.requireInteraction
   }));
 });
 self.addEventListener('notificationclick', event => {
