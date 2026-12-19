@@ -396,7 +396,7 @@ async function go(k) {
   try { const node = await VIEWS[section](); c.replaceChildren(node); } catch (e) { c.replaceChildren(el('div', 'empty', fe(e))); }
   refreshBadges();
 }
-async function refreshBadges() { const { data } = await sb.rpc('wasl_admin_stats'); if (!data) return; const set = (k, v) => { const n = document.querySelector(`.nav[data-k="${k}"] .n`); if (n) { n.textContent = v; n.classList.toggle('hide', !v); } }; set('reports', data.new_reports || 0); set('media', data.pending_moderation || 0); updateBell((data.new_reports || 0) + (data.pending_moderation || 0)); if (me?.id === 'fd7f8382-c011-4132-b567-69631e40a8df') { const { count } = await sb.from('wasl_receipt_access_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'); set('receipts', count || 0); } }
+async function refreshBadges() { const { data } = await sb.rpc('wasl_admin_stats'); if (!data) return; const set = (k, v) => { const n = document.querySelector(`.nav[data-k="${k}"] .n`); if (n) { n.textContent = v; n.classList.toggle('hide', !v); } }; set('reports', data.new_reports || 0); set('media', data.pending_moderation || 0); updateAdminNotifCount(); if (me?.id === 'fd7f8382-c011-4132-b567-69631e40a8df') { const { count } = await sb.from('wasl_receipt_access_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'); set('receipts', count || 0); } }
 // Keep admin counters fresh without requiring a manual page reload.
 let badgeRefreshTimer = setInterval(() => { if (!document.hidden && role) refreshBadges(); }, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && role) refreshBadges(); });
