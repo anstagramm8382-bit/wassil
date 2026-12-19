@@ -1660,31 +1660,35 @@ async function contactToggle(u) {
 }
 function userCard(u) {
   if(!u)return;
-  modal((sh,close)=>{
-    const top=el('div','vstat');top.append(avatar(u,76));const n=el('div');
-    n.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));
-    top.append(n);sh.append(top);
-    const details=el('div','pcard');details.style.marginTop='12px';
-    details.append(el('div','mut','جارٍ تحميل الملف الشخصي…'));sh.append(details);
-    sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,cover_url,is_verified,friend_id,bio,website_url,location_text')
-      .eq('id',u.id).maybeSingle().then(({data,error})=>{
-        if(!sh.isConnected)return;
-        details.replaceChildren();
-        if(error||!data){details.append(el('div','mut','تعذّر تحميل معلومات هذا الحساب حالياً.'));return;}
-        u={...u,...data};
-        top.replaceChildren(avatar(u,76));
-        const info=el('div');info.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));top.append(info);
-        if(u.cover_url){const cover=el('img','profile-public-cover');cover.src=pub('wasl-covers',u.cover_url);cover.alt='غلاف الملف الشخصي';details.append(cover);}
-        if(u.bio)details.append(el('p','',u.bio));else details.append(el('div','mut','لا توجد نبذة تعريفية.'));
-        if(u.location_text)details.append(el('div','profile-meta','📍 '+u.location_text));
-        if(u.website_url){const link=el('a','profile-link','زيارة الموقع ↗');link.href=u.website_url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
-        details.append(el('div','mut','عضو في وَصْل'));
-      }).catch(()=>{if(sh.isConnected){details.replaceChildren(el('div','mut','تعذّر تحميل الملف الشخصي.'));}});
-    addFollowRow(sh,u);const a=el('button','btn sec','إضافة / إدارة جهة الاتصال');a.type='button';a.style.marginTop='12px';
-    a.onclick=async()=>{close();await contactToggle(u);};sh.append(a);
-    const m=el('button','btn','مراسلة');m.type='button';m.style.marginTop='8px';
-    m.onclick=()=>{close();startWith(u);};sh.append(m);
-  });
+  const close=modal((sh,done)=>{
+    sh.classList.add('public-profile-sheet');
+    const bar=el('div','public-profile-bar');
+    const back=ibtn('arrow-right','رجوع',()=>done());bar.append(back,el('b','','الملف الشخصي'));sh.append(bar);
+    const hero=el('div','public-profile-hero');
+    if(u.cover_url){const cover=el('img','public-profile-cover');cover.src=pub('wasl-covers',u.cover_url);cover.alt='غلاف الملف الشخصي';hero.append(cover);}
+    const identity=el('div','public-profile-identity');identity.append(avatar(u,82));
+    const meta=el('div');meta.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));identity.append(meta);hero.append(identity);sh.append(hero);
+    const details=el('div','pcard public-profile-details');details.append(el('div','mut','جارٍ تحميل الملف الشخصي…'));sh.append(details);
+    const actions=el('div','public-profile-actions');sh.append(actions);
+    if(u.id!==me.id){
+      const msg=el('button','btn','مراسلة');msg.type='button';msg.onclick=()=>{done();startWith(u);};actions.append(msg);
+      const contact=el('button','btn sec','إضافة إلى جهات الاتصال');contact.type='button';actions.append(contact);
+      contact.onclick=async()=>{contact.disabled=true;await contactToggle(u);const {data}=await sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`);const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';contact.disabled=false;};
+      const follow=el('button','btn sec','متابعة');follow.type='button';actions.append(follow);
+      if(FOLLOW_OK)followStats(u.id).then(st=>{if(!st||!follow.isConnected)return;follow.textContent=st.iFollow?'إلغاء المتابعة':st.followsMe?'متابعة بالمقابل':'متابعة';follow.onclick=async()=>{follow.disabled=true;const ok=await followAction(u.id,!st.iFollow);follow.disabled=false;if(ok){st.iFollow=!st.iFollow;st.followers+=st.iFollow?1:-1;follow.textContent=st.iFollow?'إلغاء المتابعة':'متابعة';}};});
+      sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`).then(({data})=>{if(!contact.isConnected)return;const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';});
+    }
+    sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,cover_url,is_verified,friend_id,bio,website_url,location_text').eq('id',u.id).maybeSingle().then(({data,error})=>{
+      if(!sh.isConnected)return;details.replaceChildren();
+      if(error||!data){details.append(el('div','mut','تعذّر تحميل معلومات هذا الحساب حالياً.'));return;}
+      u={...u,...data};identity.replaceChildren(avatar(u,82));const info=el('div');info.append(nameNode(dispName(u),u.is_verified),el('div','pv',publicIdentifier(u)));identity.append(info);
+      if(u.bio)details.append(el('p','',u.bio));else details.append(el('div','mut','لا توجد نبذة تعريفية.'));
+      if(u.location_text)details.append(el('div','profile-meta','📍 '+u.location_text));
+      if(u.website_url){const link=el('a','profile-link','زيارة الموقع ↗');link.href=u.website_url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
+      details.append(el('div','mut','عضو في وَصْل'));
+    }).catch(()=>{if(sh.isConnected)details.replaceChildren(el('div','mut','تعذّر تحميل الملف الشخصي.'));});
+  },true);
+  const overlay=overlays[overlays.length-1];if(overlay)overlay.classList.add('public-profile-overlay');
 }
 
 async function uploadSupportImage(file, folder) {
@@ -1932,18 +1936,20 @@ async function deleteMyAccount() {
 }
 
 // ---------- stories ----------
-let WASL_NOTES = new Map();
+let WASL_NOTES = new Map(), waslNotesLoadedAt = 0;
 async function getAcceptedContactIds() {
   const { data, error } = await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`);
   if (error) { console.warn('WASL contacts scope:', error.message); return new Set(); }
   return new Set((data || []).map(x => x.owner_id === me.id ? x.contact_id : x.owner_id).filter(Boolean));
 }
-async function loadNotes() {
+async function loadNotes(force=false) {
+  if(!force && Date.now()-waslNotesLoadedAt<30000)return;
   const contactIds = await getAcceptedContactIds();
   const allowedIds = [me.id, ...contactIds];
   const { data, error } = await sb.from('wasl_notes').select('id,user_id,note,emoji,created_at,expires_at').in('user_id', allowedIds).gt('expires_at', new Date().toISOString()).order('created_at',{ascending:false});
   if (error) { console.warn('WASL notes:',error.message); return; }
   WASL_NOTES = new Map((data || []).map(n => [n.user_id,n]));
+  waslNotesLoadedAt=Date.now();
   await ensureProfiles((data || []).map(n => n.user_id));
 }
 async function editMyNote() {
@@ -1955,12 +1961,12 @@ async function editMyNote() {
   const now=new Date();
   const {error}=await sb.from('wasl_notes').upsert({user_id:me.id,note,emoji:(v.emoji||'').trim()||null,created_at:now.toISOString(),expires_at:new Date(now.getTime()+24*60*60*1000).toISOString()},{onConflict:'user_id'});
   if(error)return toast(fe(error),'err');
-  toast('تم نشر ملاحظتك لمدة 24 ساعة','ok');await loadNotes();renderLists();
+  toast('تم نشر ملاحظتك لمدة 24 ساعة','ok');await loadNotes(true);renderLists();
 }
 async function deleteMyNote() {
   const {error}=await sb.from('wasl_notes').delete().eq('user_id',me.id);
   if(error)return toast(fe(error),'err');
-  WASL_NOTES.delete(me.id);toast('تم حذف ملاحظتك','ok');renderLists();
+  WASL_NOTES.delete(me.id);waslNotesLoadedAt=Date.now();toast('تم حذف ملاحظتك','ok');renderLists();
 }
 function previewNote(userId) {
   const n=WASL_NOTES.get(userId);if(!n)return;
@@ -2029,16 +2035,34 @@ function renderStories(err) {
   if (!others.length) p.append(el('div', 'empty', 'لا توجد قصص من الآخرين الآن'));
 }
 $('sfile').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  if (f.size > MAXMB * 1048576) return toast('الحجم الأقصى ' + MAXMB + 'MB', 'err');
-  const v = await ask({ title: 'نشر قصة', text: f.name, fields: [{ id: 'aud', type: 'select', label: 'من يشاهد القصة؟', options: [['contacts', 'جهات الاتصال فقط (الافتراضي)'], ['everyone', 'الجميع']] }, { id: 'arch', type: 'checkbox', label: 'حفظ نسخة في أرشيفي', value: false }], ok: 'نشر' });
-  if (!v) return;
-  try {
-    toast('جارٍ رفع القصة…');
-    const path = `${me.id}/${crypto.randomUUID()}.${ext(f.name)}`; await up('wasl-stories', path, f, prog); prog(0);
-    const { error } = await sb.from('wasl_stories').insert({ media_path: path, media_type: f.type.startsWith('video') ? 'video' : 'image', audience: v.aud, keep_archive: v.arch });
-    if (error) throw error; toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين', 'ok'); loadStories();
-  } catch (x) { prog(0); toast(fe(x), 'err'); }
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(!/^image\//.test(f.type)&&!/^video\//.test(f.type))return toast('اختر صورة أو فيديو صالحاً','err');
+  if(f.size>MAXMB*1048576)return toast('الحجم الأقصى '+MAXMB+'MB','err');
+  const isVideo=f.type.startsWith('video'),previewUrl=URL.createObjectURL(f);
+  let audience='contacts',archive=false;
+  const done=await new Promise(resolve=>{
+    modal((sh,close)=>{
+      sh.append(el('h3','','إعدادات القصة'));
+      const preview=el(isVideo?'video':'img','story-upload-preview');preview.src=previewUrl;if(isVideo){preview.controls=true;preview.playsInline=true;}else preview.alt='معاينة القصة';sh.append(preview);
+      sh.append(el('div','sec-h','',''));
+      const hint=el('div','mut','حدد من يستطيع مشاهدة قصتك قبل النشر.');hint.style.margin='8px 0';sh.append(hint);
+      const choices=el('div','story-audience-choices');
+      [['contacts','جهات الاتصال فقط','تظهر للأشخاص الموجودين ضمن جهات اتصالك المقبولين.'],['everyone','عامة · الجميع','تظهر لكل مستخدمي وَصْل بعد اعتمادها.']].forEach(([v,title,desc])=>{
+        const label=el('label','story-audience-option');const radio=el('input');radio.type='radio';radio.name='wasl-story-audience';radio.value=v;radio.checked=v===audience;
+        radio.onchange=()=>{audience=v;choices.querySelectorAll('.story-audience-option').forEach(x=>x.classList.toggle('selected',x.contains(radio)));};
+        const copy=el('span');copy.append(el('b','',title),el('small','',desc));label.append(radio,copy);if(v===audience)label.classList.add('selected');choices.append(label);
+      });sh.append(choices);
+      const archLabel=el('label','chk');const arch=el('input');arch.type='checkbox';arch.onchange=()=>archive=arch.checked;archLabel.append(arch,el('span','','حفظ نسخة في أرشيفي'));sh.append(archLabel);
+      const acts=el('div','acts'),cancel=el('button','btn sec','إلغاء'),publish=el('button','btn','نشر القصة');cancel.type=publish.type='button';cancel.onclick=()=>{close();resolve(false);};publish.onclick=()=>{close();resolve(true);};acts.append(cancel,publish);sh.append(acts);
+    });
+  });
+  URL.revokeObjectURL(previewUrl);if(!done)return;
+  try{
+    toast('جارٍ رفع القصة…');const path=`${me.id}/${crypto.randomUUID()}.${ext(f.name)}`;
+    await up('wasl-stories',path,f,prog);prog(0);
+    const {error}=await sb.from('wasl_stories').insert({media_path:path,media_type:isVideo?'video':'image',audience,keep_archive:archive});
+    if(error)throw error;toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين','ok');loadStories();
+  }catch(x){prog(0);toast(fe(x),'err');}
 };
 let svTimer = 0;
 async function openStory(gi, si) {
@@ -2062,7 +2086,15 @@ async function openStory(gi, si) {
     ]);
     await ensureProfiles([...(views||[]).map(v=>v.viewer_id),...(reactions||[]).map(v=>v.user_id)]);
     const vc=el('button','btn sec','👁 '+(count||0)+' مشاهدة · عرض الأسماء');vc.type='button';
-    vc.onclick=()=>modal(sh=>{sh.append(el('h3','','مشاهدو القصة'));(views||[]).forEach(v=>{const p=PP.get(v.viewer_id)||{username:'مستخدم'};const row=el('div','story-viewer');row.append(avatar(p,32),el('span','',dispName(p)),el('span','mut',hm(v.viewed_at)));sh.append(row);});if(!(views||[]).length)sh.append(el('div','empty','لا توجد مشاهدات بعد'));});
+    vc.onclick=()=>modal((sh,close)=>{
+      const head=el('div','story-views-head');head.append(el('h3','','مشاهدو القصة'));
+      const total=el('span','pill',String(count||0));head.append(total);sh.append(head);
+      const list=el('div','story-views-list');sh.append(list);
+      const refresh=el('button','btn sec','تحديث المشاهدات');refresh.type='button';refresh.style.marginTop='10px';sh.append(refresh);
+      const paint=rows=>{list.replaceChildren();if(!rows.length){list.append(el('div','empty','لا توجد مشاهدات بعد'));return;}rows.forEach(v=>{const p=PP.get(v.viewer_id)||{username:'مستخدم'};const row=el('div','story-viewer');row.append(avatar(p,36),el('span','',dispName(p)),el('span','mut',new Date(v.viewed_at).toLocaleString('ar-IQ',{hour:'2-digit',minute:'2-digit',day:'numeric',month:'short'})));list.append(row);});};
+      paint(views||[]);
+      refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='جارٍ التحديث…';const {data:latest,count:totalCount,error}=await sb.from('wasl_story_views').select('viewer_id,viewed_at',{count:'exact'}).eq('story_id',s.id).order('viewed_at',{ascending:false});if(error)toast(fe(error),'err');else{await ensureProfiles((latest||[]).map(x=>x.viewer_id));paint(latest||[]);total.textContent=String(totalCount||0);vc.textContent='👁 '+(totalCount||0)+' مشاهدة · عرض الأسماء';}refresh.disabled=false;refresh.textContent='تحديث المشاهدات';};
+    });
     bot.append(vc);
     if((reactions||[]).length){const rx=el('div','story-viewers');rx.append(el('div','sec-h','التفاعلات'));reactions.forEach(v=>{const p=PP.get(v.user_id)||{username:'مستخدم'};const row=el('div','story-viewer');row.append(avatar(p,30),el('span','',dispName(p)),el('b','',v.reaction));rx.append(row);});bot.append(rx);}
     const del = el('button', 'btn bad', 'حذف'); del.type = 'button';
@@ -3267,5 +3299,29 @@ $('forgotpw').onclick = openPasswordReset;
 /* Show the full camera frame instead of cropping faces with cover. */
 .call-remote,.call-local{object-fit:contain!important;object-position:center!important;background:#080d16}
 </style>
-</body>
+<style id="wasl-social-profile-v165">
+.public-profile-overlay{align-items:stretch!important;padding:0!important}
+.public-profile-overlay .public-profile-sheet{width:100%;max-width:760px;height:100%;max-height:100%;border-radius:0;padding:0 16px calc(18px + var(--safe-b));overflow:auto}
+@media(min-width:700px){.public-profile-overlay{align-items:center!important;padding:22px!important}.public-profile-overlay .public-profile-sheet{height:min(88vh,850px);border-radius:24px;padding:0 22px 22px}}
+.public-profile-bar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:3;background:var(--bg2);padding:8px 0;border-bottom:1px solid var(--line)}
+.public-profile-hero{margin:12px 0 0}
+.public-profile-cover{width:100%;height:150px;object-fit:cover;border-radius:18px;display:block;background:var(--sf)}
+.public-profile-identity{display:flex;align-items:center;gap:14px;padding:12px 4px}
+.public-profile-identity>.av{border:3px solid var(--bg);width:82px;height:82px}
+.public-profile-details{margin-top:4px!important;min-height:90px}
+.public-profile-actions{display:grid;grid-template-columns:1fr;gap:9px;margin:12px 0 22px}
+@media(min-width:480px){.public-profile-actions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+\n<style id="wasl-story-ux-v165">
+.story-upload-preview{display:block;width:100%;max-height:48vh;object-fit:contain;background:#050912;border-radius:16px;margin:8px 0}
+.story-audience-choices{display:grid;gap:9px;margin:10px 0 14px}
+.story-audience-option{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--sf);cursor:pointer}
+.story-audience-option.selected{border-color:var(--pri);background:#1abcd11c}
+.story-audience-option input{width:18px;height:18px;margin:3px 0 0;accent-color:var(--pri);flex:none}
+.story-audience-option b,.story-audience-option small{display:block}
+.story-audience-option small{color:var(--mut);font-size:12px;margin-top:3px}
+.story-views-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.story-views-list{max-height:55vh;overflow:auto}
+</style>
+\n</body>
 </html>
