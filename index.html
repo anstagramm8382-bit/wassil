@@ -1402,16 +1402,19 @@ async function startWith(u) {
   const { data: cid, error } = await sb.rpc('wasl_start_direct', { other: u.id });
   if (error) return toast(fe(error), 'err');
   if (!cid) return toast('تعذّر إنشاء المحادثة؛ حاول مرة ثانية', 'err');
+  // افتح المحادثة فوراً اعتماداً على المعرّف والملف المتوفر؛ لا تعِد تحميل كل محادثات الحساب.
   $('q').value = ''; $('searchbar').classList.add('hide');
-  await loadChats();
   let c = chats.get(cid);
-  for (let i = 0; !c && i < 8; i++) {
-    await new Promise(resolve => setTimeout(resolve, 120));
-    if (!loadingChats) await loadChats();
-    c = chats.get(cid);
+  if (!c) {
+    c = { id: cid, is_group: false, conv: { id: cid, is_group: false }, member: null,
+      other: u.id, op: u, online: false, lastSeen: null, canSeeLastSeen: false,
+      members: 2, name: dispName(u), verified: !!u.is_verified, pref: {}, last: null, unread: 0 };
+    chats.set(cid, c);
+  } else {
+    c.op = u; c.other = u.id; c.name = dispName(u); c.verified = !!u.is_verified;
   }
-  if (!c) return toast('تم تجهيز المحادثة لكن تعذّر تحميلها. حدّث قائمة المحادثات وحاول مجدداً.', 'err');
-  setNav('home'); setTab('chats'); await openChat(c);
+  setNav('home'); setTab('chats');
+  await openChat(c);
 }
 $('q').oninput = renderLists;
 $('searchBtn').onclick = () => { const s = $('searchbar'); s.classList.toggle('hide'); if (!s.classList.contains('hide')) $('q').focus(); else { $('q').value = ''; renderLists(); } };
@@ -1751,7 +1754,22 @@ function userCard(u) {
       const contact=el('button','btn sec','إضافة إلى جهات الاتصال');contact.type='button';actions.append(contact);
       contact.onclick=async()=>{contact.disabled=true;await contactToggle(u);const {data}=await sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`);const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';contact.disabled=false;};
       const follow=el('button','btn sec','متابعة');follow.type='button';actions.append(follow);
-      if(FOLLOW_OK)followStats(u.id).then(st=>{if(!st||!follow.isConnected)return;follow.textContent=st.iFollow?'إلغاء المتابعة':st.followsMe?'متابعة بالمقابل':'متابعة';follow.onclick=async()=>{follow.disabled=true;const ok=await followAction(u.id,!st.iFollow);follow.disabled=false;if(ok){st.iFollow=!st.iFollow;st.followers+=st.iFollow?1:-1;follow.textContent=st.iFollow?'إلغاء المتابعة':'متابعة';}};});
+      if(FOLLOW_OK){
+        let followState=null, followStatsPromise=followStats(u.id);
+        follow.onclick=async()=>{
+          if(follow.disabled)return;
+          follow.disabled=true;follow.textContent='جارٍ التنفيذ…';
+          try{
+            if(!followState)followState=await followStatsPromise;
+            if(!followState){toast('تعذّر تحميل حالة المتابعة. حاول مرة ثانية.','err');follow.textContent='متابعة';return;}
+            const next=!followState.iFollow, ok=await followAction(u.id,next);
+            if(ok){followState.iFollow=next;followState.followers+=next?1:-1;follow.textContent=next?'إلغاء المتابعة':'متابعة';}
+            else follow.textContent=followState.iFollow?'إلغاء المتابعة':'متابعة';
+          }catch(e){toast(fe(e),'err');follow.textContent=followState?.iFollow?'إلغاء المتابعة':'متابعة';}
+          finally{follow.disabled=false;}
+        };
+        followStatsPromise.then(st=>{if(!st||!follow.isConnected)return;followState=st;follow.textContent=st.iFollow?'إلغاء المتابعة':st.followsMe?'متابعة بالمقابل':'متابعة';}).catch(()=>{});
+      }
       sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`).then(({data})=>{if(!contact.isConnected)return;const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';});
     }
     sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,cover_url,is_verified,friend_id,bio,website_url,location_text').eq('id',u.id).maybeSingle().then(({data,error})=>{
@@ -3040,7 +3058,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.6.8';
+const WASL_APP_VERSION = '1.6.9';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
