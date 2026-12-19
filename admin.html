@@ -515,7 +515,7 @@ const VIEWS = {
     const load = async () => {
       box.replaceChildren(el('div', 'empty', 'جارٍ التحميل…'));
       const { data, error } = await sb.from('wasl_password_reset_requests').select('id,user_id,username,status,created_at,expires_at,reviewed_at,admin_note,used_at').order('created_at', { ascending: false }).limit(200);
-      if (error) return box.replaceChildren(el('div', 'empty', /relation|schema cache|does not exist|permission/i.test(error.message || '') ? 'الميزة غير مفعّلة بعد: شغّل migration_v18_password_reset.sql أولاً.' : fe(error)));
+      if (error) return box.replaceChildren(el('div', 'empty', /relation|schema cache|does not exist|permission/i.test(error.message || '') ? 'جدول طلبات الاستعادة غير متاح حالياً. تحقق من نشر تحديث قاعدة البيانات.' : fe(error)));
       const now = Date.now(), eff = r => (r.status === 'pending' || r.status === 'approved') && new Date(r.expires_at).getTime() <= now ? 'expired' : r.status;
       const list = (data || []).filter(r => eff(r) === sel.value);
       if (!list.length) return box.replaceChildren(el('div', 'empty', 'لا توجد طلبات في هذا القسم'));
