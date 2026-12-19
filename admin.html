@@ -158,6 +158,10 @@ tr:hover td{background:#1abcd10d}
 .user-detail-grid b{display:block;overflow-wrap:anywhere;font-size:13px}
 .user-detail-grid .wide{grid-column:1/-1}
 @media(max-width:560px){.ucards{grid-template-columns:1fr}.user-detail-grid{grid-template-columns:1fr 1fr}}
+
+/* Admin notification center */
+#adminNotifPanel{position:fixed;z-index:9999;top:76px;inset-inline-end:22px;width:min(420px,calc(100vw - 28px));max-height:min(72vh,620px);overflow:auto;background:#171d2a;border:1px solid #46516a;border-radius:18px;box-shadow:0 18px 55px #0008;padding:14px;color:#fff}
+#adminNotifPanel[hidden]{display:none!important}.an-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.an-head b{font-size:16px}.an-head .sp{flex:1}.an-item{display:block;width:100%;text-align:start;padding:12px;margin:7px 0;border:1px solid #ffffff16;border-radius:12px;background:#ffffff08;color:inherit;cursor:pointer}.an-item.unread{border-color:#1abcd1;background:#1abcd118}.an-item b{display:block;margin-bottom:4px}.an-item small{display:block;color:#aebbd0;margin-top:6px}.an-empty{padding:22px;text-align:center;color:#aebbd0}
 </style>
 <link rel="stylesheet" href="wasl-admin-v2.css">
 </head>
@@ -299,7 +303,7 @@ async function enter() {
   role = data.role; WASLTheme.applyForUser(me.id, false); const { data: p } = await sb.from('wasl_profiles').select('username,display_name,avatar_url').eq('id', me.id).maybeSingle();
   { const rl = { super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role], nm = p?.display_name || (p?.username ? '@' + p.username : 'المسؤول'); $('achipName').textContent = nm; $('achipRole').textContent = rl; $('achipAv').textContent = [...nm.replace(/^@/, '')][0] || 'م'; if (p?.avatar_url) loadAdminAvatar($('achipAv'), p.avatar_url); }
   $('meInfo').textContent = '@' + (p?.username || '') + ' · ' + ({ super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role]);
-  $('gate').classList.add('hide'); $('shell').classList.remove('hide'); buildNav(); go(location.hash.slice(1) || 'home');
+  $('gate').classList.add('hide'); $('shell').classList.remove('hide'); buildNav(); go(location.hash.slice(1) || 'home'); startAdminNotifications();
 }
 $('gform').onsubmit = async e => {
   e.preventDefault(); $('gerr').textContent = ''; const u = $('gu').value.trim().toLowerCase(), p = $('gp').value;
@@ -343,10 +347,46 @@ function buildNav() {
   });
 }
 function updateBell(v) { const n = $('bellN'); if (!n) return; n.textContent = v > 99 ? '99+' : v; n.classList.toggle('hide', !v); }
+let adminNotifChannel = null, adminNotifRows = [];
+function adminNotifTime(v) { try { return new Date(v).toLocaleString('ar-IQ'); } catch (_) { return ''; } }
+function renderAdminNotifications() {
+  const panel = $('adminNotifPanel'); if (!panel) return;
+  panel.replaceChildren();
+  const head = el('div','an-head'); head.append(el('b','','إشعارات الإدارة'),el('span','sp'));
+  head.append(btn('تحديد الكل كمقروء', async () => { const ids=adminNotifRows.filter(x=>!x.read_at).map(x=>x.id); if(ids.length){ const {error}=await sb.from('wasl_admin_notifications').update({read_at:new Date().toISOString()}).in('id',ids); if(error)return toast(fe(error),'err'); await loadAdminNotifications(); } },'g'));
+  head.append(btn('إغلاق',()=>panel.hidden=true,'g')); panel.append(head);
+  if (!adminNotifRows.length) { panel.append(el('div','an-empty','ماكو إشعارات حالياً')); return; }
+  adminNotifRows.forEach(row => {
+    const b=el('button','an-item'+(!row.read_at?' unread':'')); b.type='button';
+    b.append(el('b','',row.title),el('span','',row.body||''),el('small','',adminNotifTime(row.created_at)));
+    b.onclick=async()=>{ if(!row.read_at){const {error}=await sb.from('wasl_admin_notifications').update({read_at:new Date().toISOString()}).eq('id',row.id);if(error)return toast(fe(error),'err');row.read_at=new Date().toISOString();updateAdminNotifCount();} if(row.kind==='report')go('reports');else if(row.kind==='moderation')go('media');else if(row.kind==='verification')go('verify');else if(row.kind==='signup')go('users');panel.hidden=true; };
+    panel.append(b);
+  });
+}
+function updateAdminNotifCount(){ updateBell(adminNotifRows.filter(x=>!x.read_at).length); }
+async function loadAdminNotifications() {
+  if(!me||!role)return;
+  const {data,error}=await sb.from('wasl_admin_notifications').select('id,title,body,kind,related_id,created_at,read_at').eq('admin_id',me.id).order('created_at',{ascending:false}).limit(60);
+  if(error){console.warn('admin notifications:',error.message);return;}
+  adminNotifRows=data||[];updateAdminNotifCount();if($('adminNotifPanel')&&!$('adminNotifPanel').hidden)renderAdminNotifications();
+}
+function startAdminNotifications() {
+  if(adminNotifChannel){try{sb.removeChannel(adminNotifChannel)}catch(_){}}
+  if(!$('adminNotifPanel')){const panel=el('div');panel.id='adminNotifPanel';panel.hidden=true;document.body.append(panel);}
+  loadAdminNotifications();
+  adminNotifChannel=sb.channel('wasl-admin-notifications-'+me.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'wasl_admin_notifications',filter:'admin_id=eq.'+me.id},payload=>{
+      const row=payload.new;if(!adminNotifRows.some(x=>x.id===row.id))adminNotifRows.unshift(row);
+      adminNotifRows=adminNotifRows.slice(0,60);updateAdminNotifCount();if(!$('adminNotifPanel').hidden)renderAdminNotifications();
+      if(document.hidden&&'Notification'in window&&Notification.permission==='granted'){try{new Notification(row.title,{body:row.body,icon:'icon-192.png',tag:'wasl-admin-'+row.id});}catch(_){}}
+      if(!document.hidden){try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.045;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12);o.onended=()=>a.close();}catch(_){}}
+    }).subscribe();
+}
+
 $('collapseBtn').onclick = () => { const c = $('shell').classList.toggle('collapsed'); try { localStorage.setItem('wasl_admin_side', c ? '1' : '0'); } catch (_) {} };
 try { if (localStorage.getItem('wasl_admin_side') === '1') $('shell').classList.add('collapsed'); } catch (_) {}
 $('themeQuick').onclick = () => go('settings');
-$('bellBtn').onclick = () => go('reports');
+$('bellBtn').onclick = async () => { if ('Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (_) {} } const panel = $('adminNotifPanel'); if (panel) { panel.hidden = !panel.hidden; if (!panel.hidden) renderAdminNotifications(); } };
 async function go(k) {
   if (typeof WASLTheme !== 'undefined' && k !== 'settings') WASLTheme.cancelPreview();
   section = SECTIONS.some(s => s[0] === k) && (k !== 'security' || can()) && (k !== 'receipts' || me.id === 'fd7f8382-c011-4132-b567-69631e40a8df') ? k : 'home'; location.hash = section;
