@@ -2838,7 +2838,7 @@ function waslBuildVersionInfoCard() {
   const last = el('div', 'mut', 'آخر تثبيت معروف: —'); last.style.cssText='font-size:12px;line-height:1.8;margin-top:5px';
   const err = el('div', 'err'); err.style.cssText='margin-top:7px;overflow-wrap:anywhere;white-space:normal';
   const refresh = el('button', 'btn sec', 'فحص التحديثات الآن'); refresh.type='button'; refresh.style.marginTop='10px';
-  card.append(status, last, err, refresh);
+  card.append(status, last, refresh);
   const readStore = key => { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } };
   const writeStore = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
   let seenVersion = readStore('wasl-last-seen-version'), seenAt = readStore('wasl-last-seen-at');
