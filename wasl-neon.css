@@ -1,0 +1,44 @@
+/* WASL Neon — adapted for current 1.9.5 markup; visual layer only */
+:root{--nx-line:#6d4cff55;--nx-glow:0 0 18px #7b4dff55;--nx-card:linear-gradient(160deg,#1a1240cc,#120c2acc);--nx-grad:linear-gradient(135deg,#8a5cff,#5b35e6)}
+#side .topbar{background:transparent!important;border:0!important;backdrop-filter:none!important;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t,0px)) 14px 4px}
+#side .brand{flex:1;justify-content:center;text-align:center;font-weight:800;font-size:22px;text-shadow:0 0 14px #8b5cff99}
+#side .brand small{display:block;letter-spacing:6px;font-size:11px;opacity:.85;font-weight:600}
+#side #menuBtn{color:#b58cff;filter:drop-shadow(0 0 8px #8b5cffcc)}
+#side #searchBtn{color:#e6dcff}
+#side #tabs{display:flex!important;gap:8px;margin:0;padding:8px 14px 10px;background:transparent!important;border:0!important;border-radius:0}
+#side #tabs.hide{display:none!important}
+#side .tab{flex:1;padding:10px 6px;border-radius:16px;background:#1a124099;border:1px solid var(--nx-line);color:#e6dcff;font-weight:700;font-size:14px;font-family:inherit;transition:background .18s,box-shadow .18s}
+#side .tab.on{background:var(--nx-grad);border-color:#b79cff;color:#fff;box-shadow:var(--nx-glow)}
+.story-strip{border:0!important;padding:6px 14px 12px;gap:12px}
+.story-chip .ring{padding:3px;border-radius:50%;background:conic-gradient(from 30deg,#4cc3ff,#7a4dff,#d06bff,#4cc3ff);box-shadow:0 0 14px #7a4dff66;position:relative}
+.story-chip.seen .ring{background:#4a3c80;box-shadow:none}
+.story-chip .ring.add{background:#120c2a;border:2px solid #7a4dff;box-shadow:var(--nx-glow)}
+.story-label{color:#f0e9ff;font-weight:700}
+#p-chats .chat-filters{padding:2px 14px 6px;opacity:.9}
+#p-chats .chat-filter{font-size:11.5px;padding:4px 10px;border-radius:12px;background:transparent;border:1px solid #6d4cff33;color:#b9a9e6}
+#p-chats .chat-filter.on{background:#7a4dff33;color:#fff;border-color:#9b7cff}
+#side .pane{padding:0 12px 120px}
+#side .item,#side .item:hover{margin:0 0 10px;padding:12px 14px;border-radius:22px;background:var(--nx-card);border:1px solid var(--nx-line);box-shadow:0 6px 20px #0006,inset 0 1px 0 #ffffff12}
+#side .item.on,#side .item:active{background:linear-gradient(160deg,#2a1b66cc,#1a1048cc);border-color:#9b7cff}
+#side .item:after{display:none!important}
+#side .item .av{box-shadow:0 0 0 2px #7a4dff,0 0 14px #7a4dff66}
+#side .item .av .dot{border-color:#120c2a;background:#34d96f}
+#side .nm{color:#fff;font-weight:800}
+#side .pv{color:#b9a9e6}
+#side .tm{color:#a898d4}
+#side .item .tm.u{color:#c9b3ff}
+#side .pill{background:var(--nx-grad);color:#fff;box-shadow:0 0 10px #7a4dff88}
+#side .item .ibtn{opacity:.55}
+#side .bnav{margin:0 10px 10px;border-radius:26px;background:#140d33dd;border:1px solid #8b6cff66;backdrop-filter:blur(22px);box-shadow:0 -4px 30px #5b35e655,0 10px 30px #000a;padding:8px 4px 6px}
+#side .bnav button{color:#cbbcf3;font-size:12px;font-weight:600}
+#side .bnav button.on{color:#b58cff;text-shadow:0 0 12px #8b5cffcc}
+#side .bnav .pill{background:#ff4d6d;box-shadow:none}
+#side .fab{background:radial-gradient(circle at 35% 25%,#a47cff,#5b35e6)!important;border:3px solid #c7b2ff!important;box-shadow:0 0 26px #7a4dffcc,0 8px 20px #0009!important;color:#fff!important}
+#p-prof{background:radial-gradient(ellipse 100% 30% at 50% 0%,#6b3dff38,transparent 75%)}
+#p-prof .pf-card,#p-prof .glass{background:var(--nx-card);border:1px solid var(--nx-line);box-shadow:0 8px 26px #0006,inset 0 1px 0 #ffffff12}
+#p-prof .pf-role-owner{display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:center;margin:9px auto 2px;padding:9px 18px;border:1px solid #a78bfa;border-radius:18px;background:linear-gradient(120deg,#1b0f5c,#3b1fa8 50%,#1b0f5c);color:#ffd35a;font-size:14px;font-weight:900;box-shadow:0 0 22px #7a4dffaa,inset 0 0 18px #5b35e655;position:relative;overflow:hidden}
+#p-prof .pf-role-owner:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#ffffff22 50%,transparent 65%);transform:translateX(-120%);animation:waslNeonShine 4.5s ease-in-out infinite;pointer-events:none}
+#p-prof .pf-role-star{color:#ffe08a;text-shadow:0 0 12px #ffc94d}
+@keyframes waslNeonShine{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+@media(prefers-reduced-motion:reduce){#p-prof .pf-role-owner:after{animation:none}}
+@media(max-width:480px){#side .item,#side .item:hover{border-radius:18px;padding:10px 11px}#side .bnav{margin-inline:7px}}
