@@ -3022,7 +3022,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.1';
+const WASL_APP_VERSION = '1.7.2';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3268,6 +3268,13 @@ async function followStats(uid) {
 async function followAction(uid, follow) {
   const { error } = await sb.rpc(follow ? 'wasl_follow' : 'wasl_unfollow', { p_target: uid });
   if (error) { toast(/blocked/i.test(error.message || '') ? 'لا يمكنك متابعة هذا الحساب' : fe(error), 'err'); return false; }
+  // Send a server-side Web Push only after the follow relation was created successfully.
+  if (follow) {
+    try {
+      const result = await waslPushInvoke({ action: 'send-follow', target_id: uid });
+      if (!Number(result.sent || 0)) console.info('WASL follow push: no active recipient subscription');
+    } catch (e) { console.warn('WASL follow push failed:', e?.message || e); }
+  }
   if (nav === 'prof') renderProfile(); return true;
 }
 function addFollowRow(sh, u) {
