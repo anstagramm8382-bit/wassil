@@ -934,7 +934,7 @@ function callStartTimer(c){
  const tick=()=>{if(activeCall!==c)return;callSetSub(callFmt(Math.floor((Date.now()-c.startedAt)/1000)));};
  tick();c.timerIv=setInterval(tick,1000);
 }
-function callOverlay(label,incoming,type){
+function callOverlay(label,incoming,type,avatarPath){
  document.getElementById('wasl-call-overlay')?.remove();
  const video=type==='video';
  const ov=el('div','call-overlay');ov.id='wasl-call-overlay';ov.dir='rtl';
@@ -942,7 +942,7 @@ function callOverlay(label,incoming,type){
  const stage=el('div','call-stage'+(video?'':' audio-mode show-avatar'));stage.id='wasl-call-stage';
  const remote=el('video','call-remote');remote.id='wasl-call-remote';remote.autoplay=true;remote.playsInline=true;remote.setAttribute('playsinline','');
  const local=el('video','call-local mirror');local.id='wasl-call-local';local.autoplay=true;local.muted=true;local.playsInline=true;local.setAttribute('playsinline','');
- const av=el('div','call-avatar');av.append(el('div','cav',(label||'؟').trim().charAt(0)),el('div','cnote',video?'الكاميرا مغلقة':'مكالمة صوتية'));
+ const av=el('div','call-avatar');const cav=el('div','cav',(label||'؟').trim().charAt(0));if(avatarPath)hydrateAvatar(cav,'wasl-avatars',avatarPath);av.append(cav,el('div','cnote',video?'الكاميرا مغلقة':'مكالمة صوتية'));
  const note=el('div','call-note');note.id='wasl-call-note';
  const raud=el('audio');raud.id='wasl-call-audio';raud.autoplay=true;raud.setAttribute('playsinline','');raud.style.display='none';
  stage.append(remote,av,local,note,raud);
@@ -1101,7 +1101,7 @@ async function startCall(type){
   const {data:session,error}=await sb.from('wasl_call_sessions').insert({conversation_id:c.id,caller_id:me.id,callee_id:peer,call_type:type}).select().single();
   if(error){stream.getTracks().forEach(t=>t.stop());throw error;}
   activeCall={id:session.id,session,caller:true,type,peer,stream,muted:false,camOff:false,facing:'user',pendingIce:[]};
-  callOverlay(c.name,false,type);await makePeer(activeCall);await subscribeCall(session.id);
+  const {data:peerProfile}=await sb.from('wasl_public_profiles').select('display_name,username,avatar_url').eq('id',peer).maybeSingle();callOverlay(peerProfile?.display_name||peerProfile?.username||c.name,false,type,peerProfile?.avatar_url);await makePeer(activeCall);await subscribeCall(session.id);
   const offer=await activeCall.pc.createOffer();await activeCall.pc.setLocalDescription(offer);await addCallSignal('offer',offer);
   const mc=activeCall;mc.ringTimer=setTimeout(()=>{if(activeCall===mc&&!mc.connected){toast('لم يرد أحد على المكالمة','err');endCall('missed');}},45000);
  }catch(e){toast(callErr(e),'err');if(activeCall)endCall('cancelled');}
@@ -1109,9 +1109,9 @@ async function startCall(type){
 async function incomingCall(session){
  if(!session||session.callee_id!==me.id||session.status!=='ringing')return;
  if(activeCall){try{await sb.from('wasl_call_sessions').update({status:'rejected',ended_at:new Date().toISOString()}).eq('id',session.id);}catch(_){}return;}
- const {data:p}=await sb.from('wasl_profiles').select('id,username,display_name').eq('id',session.caller_id).maybeSingle();
+ const {data:p}=await sb.from('wasl_profiles').select('id,username,display_name,avatar_url').eq('id',session.caller_id).maybeSingle();
  activeCall={id:session.id,session,caller:false,type:session.call_type,peer:session.caller_id,stream:null,muted:false,camOff:false,facing:'user',pendingIce:[]};
- callOverlay(p?.display_name||p?.username||'مستخدم',true,session.call_type);ringStart();await subscribeCall(session.id);
+ callOverlay(p?.display_name||p?.username||'مستخدم',true,session.call_type,p?.avatar_url);ringStart();await subscribeCall(session.id);
  const mc=activeCall;mc.ringTimer=setTimeout(()=>{if(activeCall===mc&&!mc.connected&&!mc.accepted)endCall('missed');},50000);
 }
 async function acceptIncomingCall(){
