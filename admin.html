@@ -231,8 +231,24 @@ function tbl(heads, rows) { const t = el('table'), th = el('thead'), tr = el('tr
 const btn = (t, fn, c) => { const b = el('button', 'btn sm ' + (c || ''), t); b.onclick = async () => { b.disabled = true; try { await fn(); } finally { b.disabled = false; } }; return b; };
 const acts = (...b) => { const d = el('div', 'acts'); d.append(...b.filter(Boolean)); return d; };
 const tag = (t, c) => el('span', 'tg ' + (c || ''), t);
-function userCell(u) { const d = el('div', 'u'), a = el('div', 'av'); a.textContent = (u?.display_name || u?.username || '?').trim()[0] || '?'; const t = el('div'), b = el('b', '', u ? '@' + u.username : 'مستخدم محذوف'); if (u?.is_verified) b.append(el('i', 'vb')); t.append(b); if (u?.display_name) t.append(el('div', 'mut', u.display_name)); d.append(a, t); return d; }
+function userCell(u) { const d = el('div', 'u'), a = el('div', 'av'); a.textContent = (u?.display_name || u?.username || '?').trim()[0] || '?'; if (u?.avatar_url) loadAdminAvatar(a, u.avatar_url); const t = el('div'), b = el('b', '', u ? '@' + u.username : 'مستخدم محذوف'); if (u?.is_verified) b.append(el('i', 'vb')); t.append(b); if (u?.display_name) t.append(el('div', 'mut', u.display_name)); d.append(a, t); return d; }
 function panel(title, icon, body, extra) { const p = el('div', 'panel'), h = el('h3'); if (icon) h.append(ic(icon)); h.append(el('span', '', title), el('span', 'sp')); if (extra) h.append(extra); p.append(h, body); return p; }
+function loadAdminAvatar(node, path) {
+  if (!node || !path) return;
+  const bucket = 'wasl-avatars';
+  const publicUrl = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  const apply = url => { node.style.backgroundImage = 'url("' + url.replace(/"/g, '%22') + '")'; node.style.backgroundSize = 'cover'; node.style.backgroundPosition = 'center'; node.textContent = ''; };
+  const probe = new Image();
+  probe.onload = () => apply(publicUrl);
+  probe.onerror = async () => {
+    try {
+      const { data, error } = await sb.storage.from(bucket).createSignedUrl(path, 3600);
+      if (error || !data?.signedUrl) return;
+      const check = new Image(); check.onload = () => apply(data.signedUrl); check.src = data.signedUrl;
+    } catch (_) {}
+  };
+  probe.src = publicUrl;
+}
 async function profMap(ids) { ids = [...new Set(ids.filter(Boolean))]; const m = new Map(); if (!ids.length) return m; for (let i = 0; i < ids.length; i += 60) { const { data } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,created_at,last_seen').in('id', ids.slice(i, i + 60)); (data || []).forEach(p => m.set(p.id, p)); } return m; }
 const isProt = u => u && PROTECTED.includes(u.username);
 
@@ -271,8 +287,8 @@ async function enter() {
   me = session.user;
   const { data, error } = await sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle();
   if (error || !data || !STAFF.includes(data.role)) { $('gateMsg').textContent = 'غير مصرّح لك بدخول لوحة الإدارة.'; $('gform').classList.add('hide'); $('gout').classList.remove('hide'); $('gate').classList.remove('hide'); $('shell').classList.add('hide'); return; }
-  role = data.role; WASLTheme.applyForUser(me.id, false); const { data: p } = await sb.from('wasl_profiles').select('username,display_name').eq('id', me.id).maybeSingle();
-  { const rl = { super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role], nm = p?.display_name || (p?.username ? '@' + p.username : 'المسؤول'); $('achipName').textContent = nm; $('achipRole').textContent = rl; $('achipAv').textContent = [...nm.replace(/^@/, '')][0] || 'م'; }
+  role = data.role; WASLTheme.applyForUser(me.id, false); const { data: p } = await sb.from('wasl_profiles').select('username,display_name,avatar_url').eq('id', me.id).maybeSingle();
+  { const rl = { super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role], nm = p?.display_name || (p?.username ? '@' + p.username : 'المسؤول'); $('achipName').textContent = nm; $('achipRole').textContent = rl; $('achipAv').textContent = [...nm.replace(/^@/, '')][0] || 'م'; if (p?.avatar_url) loadAdminAvatar($('achipAv'), p.avatar_url); }
   $('meInfo').textContent = '@' + (p?.username || '') + ' · ' + ({ super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role]);
   $('gate').classList.add('hide'); $('shell').classList.remove('hide'); buildNav(); go(location.hash.slice(1) || 'home');
 }
@@ -715,6 +731,7 @@ function ucard(u, { sn, role: ur, reload }) {
   card.type = 'button';
   const avatar = el('div','uc-avatar');
   avatar.textContent = (u.display_name || u.username || '?').trim()[0] || '?';
+  if (u.avatar_url) loadAdminAvatar(avatar, u.avatar_url);
   const info = el('div','uc-info');
   const name = el('b','uc-name',u.display_name || '@' + u.username);
   if (u.is_verified) name.append(el('i','vb'));
