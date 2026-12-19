@@ -3286,7 +3286,7 @@ function suggestedRow(u) {
 async function appendSuggestions(p) {
   if (!p?.isConnected || !me) return;
   const [featuredRes, list] = await Promise.all([
-    sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').eq('username', 'ali1').maybeSingle(),
+    sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').eq('username', '1').maybeSingle(),
     loadSuggested(8)
   ]);
   if (!p.isConnected) return;
