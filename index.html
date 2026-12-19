@@ -2028,7 +2028,7 @@ function renderProfile() {
   const glassCard = node => { node.classList.remove('pcard'); node.classList.add('pf-card'); return node; };
 
   // ── الهوية ──
-  const hero = el('div', 'pf-hero glass');
+  const hero = el('div', 'pf-hero glass pf-hero-premium');
   const ring = el('div', 'pf-ring'); ring.append(avatar(prof, 106));
   const nameBox = el('div', 'pf-name'); nameBox.append(nameNode(prof.display_name || visibleId, prof.is_verified));
   const chip = el('button', 'pf-chip'); chip.type = 'button'; chip.setAttribute('aria-label', 'نسخ معرف المستخدم'); chip.append(el('span', '', visibleId), ic('copy')); chip.onclick = copyId;
@@ -2091,9 +2091,19 @@ function renderProfile() {
     sh.append(note, picker, done);
   }, true, () => WASLTheme.cancelPreview());
 
+  const shareProfile = async () => {
+    const shareText = 'تابعني على وَصْل: ' + visibleId;
+    const shareUrl = location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: 'ملفي على وَصْل', text: shareText, url: shareUrl });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(shareText + '\n' + shareUrl); toast('تم نسخ رابط وَصْل للمشاركة', 'ok'); }
+      else copyId();
+    } catch (e) { if (e?.name !== 'AbortError') toast('تعذّرت المشاركة حالياً', 'err'); }
+  };
+
   // ── أزرار سريعة ──
   const quick = el('div', 'pf-quick');
-  [['edit', 'تعديل', toggleEdit], ['copy', 'نسخ المعرّف', copyId], ['palette', 'الثيمات', openThemes]].forEach(([i, l, fn]) => { const b = el('button', 'pf-q'); b.type = 'button'; b.append(ic(i), el('span', '', l)); b.onclick = fn; quick.append(b); });
+  [['edit', 'تعديل الملف', toggleEdit], ['copy', 'نسخ المعرّف', copyId], ['share-2', 'مشاركة', shareProfile], ['palette', 'الثيمات', openThemes]].forEach(([i, l, fn]) => { const b = el('button', 'pf-q'); b.type = 'button'; b.append(ic(i), el('span', '', l)); b.onclick = fn; quick.append(b); });
 
   // ── حالة التوثيق ──
   const vc = el('div', 'pf-card pf-verify');
@@ -3300,7 +3310,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.8.9';
+const WASL_APP_VERSION = '1.9.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
