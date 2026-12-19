@@ -1830,14 +1830,14 @@ function renderProfile() {
       const upd = { display_name: dn.value.trim(), bio: bio.value.trim(), website_url: websiteValue, location_text: locationText.value.trim(), show_last_seen: ls.value, show_read_receipts: rr.checked };
       if (fa) {
         if (!['image/jpeg','image/png','image/webp'].includes(fa.type)) throw new Error('اختر صورة JPG أو PNG أو WEBP');
-        if (fa.size > 5 * 1048576) throw new Error('صورة الحساب يجب ألا تتجاوز 5MB');
+        if (fa.size > 15 * 1048576) throw new Error('صورة الحساب يجب ألا تتجاوز 15MB');
         saveStage='رفع صورة الحساب'; const packed = await compactImageFile(fa);
         const path = `${me.id}/avatar-${Date.now()}.${ext(packed.name)}`;
         await up('wasl-avatars', path, packed); upd.avatar_url = path;
       }
       for (const [f, bucket, key] of [[fc, 'wasl-covers', 'cover_url']]) if (f) {
         if (!['image/jpeg','image/png','image/webp'].includes(f.type)) throw new Error('اختر صورة غلاف بصيغة JPG أو PNG أو WEBP');
-        if (f.size > 5 * 1048576) throw new Error('الصورة أكبر من 5MB');
+        if (f.size > 15 * 1048576) throw new Error('صورة الغلاف يجب ألا تتجاوز 15MB');
         saveStage='رفع غلاف الحساب'; const packed = await compactImageFile(f);
         const path = `${me.id}/${Date.now()}.${ext(packed.name)}`; await up(bucket, path, packed); upd[key] = path;
       }
