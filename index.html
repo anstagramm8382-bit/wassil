@@ -1184,6 +1184,7 @@ function startRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_poll_votes' }, () => { if (cur) paint(true); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_polls' }, () => { if (cur) paint(true); })
     .subscribe();
+  startFollowNotifications();
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(loadChats, 420); }
 async function onRT(p) {
@@ -3261,6 +3262,39 @@ async function exportChat(c) {
 let FOLLOW_OK = true;
 const followMissing = e => /wasl_follow|wasl_get_suggested|schema cache|could not find the function|does not exist/i.test(String(e?.message || ''));
 const nfmt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n);
+let followNoticeTimer = null, followNoticeCursor = null, followNoticeSeen = new Set(), followNoticeBusy = false;
+async function startFollowNotifications() {
+  if (!me || !FOLLOW_OK) return;
+  if (followNoticeTimer) clearInterval(followNoticeTimer);
+  followNoticeCursor = new Date().toISOString();
+  followNoticeSeen.clear();
+  const poll = async () => {
+    if (!me || document.hidden || followNoticeBusy) return;
+    followNoticeBusy = true;
+    try {
+      let q = sb.from('wasl_follows').select('follower_id,created_at').eq('following_id', me.id);
+      if (followNoticeCursor) q = q.gte('created_at', followNoticeCursor);
+      const { data, error } = await q.order('created_at', { ascending: true }).limit(100);
+      if (error) throw error;
+      for (const row of (data || [])) {
+        const stamp = new Date(row.created_at).toISOString();
+        const key = row.follower_id + ':' + stamp;
+        if (followNoticeSeen.has(key) || stamp < followNoticeCursor) continue;
+        followNoticeSeen.add(key);
+        if (row.follower_id === me.id) continue;
+        await ensureProfiles([row.follower_id]);
+        const person = PP.get(row.follower_id);
+        const who = person ? dispName(person) : 'مستخدم جديد';
+        nnote('follow-' + key, 'ok', who + ' بدأ بمتابعتك', 'صار هذا الحساب من متابعيك على وَصْل.', { banner: !document.hidden });
+        if (stamp > followNoticeCursor) followNoticeCursor = stamp;
+      }
+      if (followNoticeSeen.size > 500) followNoticeSeen = new Set([...followNoticeSeen].slice(-250));
+    } catch (e) { console.warn('WASL follow notifications:', e?.message || e); }
+    finally { followNoticeBusy = false; }
+  };
+  await poll();
+  followNoticeTimer = setInterval(poll, 15000);
+}
 async function followStats(uid) {
   if (!FOLLOW_OK || !uid) return null;
   const { data, error } = await sb.rpc('wasl_follow_stats', { p_user: uid });
