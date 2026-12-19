@@ -283,3 +283,80 @@ html[data-wtheme="midnight"] #side .bnav .pill{
 @media(prefers-reduced-motion:reduce){
   html[data-wtheme="midnight"] #side .bnav button{transition:none}
 }
+
+
+/* WASL 1.9.4 — full Galaxy glass interface polish */
+html[data-wtheme="midnight"] body{
+ background:
+  radial-gradient(ellipse at 12% 0%,rgba(124,58,237,.20),transparent 36%),
+  radial-gradient(ellipse at 94% 35%,rgba(37,99,235,.16),transparent 38%),
+  linear-gradient(160deg,#080b19,#0b1025 55%,#080d1c);
+}
+html[data-wtheme="midnight"] #side{background:transparent}
+html[data-wtheme="midnight"] #side .topbar,
+html[data-wtheme="midnight"] #side .searchbar,
+html[data-wtheme="midnight"] #side .tabs,
+html[data-wtheme="midnight"] #chat .chead,
+html[data-wtheme="midnight"] #chat .composer{
+ background:rgba(12,15,38,.76);
+ border-color:#a99bff2b;
+ backdrop-filter:blur(24px) saturate(160%);
+ -webkit-backdrop-filter:blur(24px) saturate(160%);
+}
+html[data-wtheme="midnight"] #side .brand{letter-spacing:.15px}
+html[data-wtheme="midnight"] #side .brand img{box-shadow:0 0 22px #7446d955;border:1px solid #b59bff44}
+html[data-wtheme="midnight"] #side .searchbar input{
+ background:rgba(255,255,255,.055);border:1px solid #a99bff32;
+ border-radius:17px;box-shadow:inset 0 1px 0 #ffffff0a;
+}
+html[data-wtheme="midnight"] #side .tabs{padding:4px 8px;border-bottom-color:#a99bff20}
+html[data-wtheme="midnight"] #side .tab{border-radius:14px;margin:3px 2px;color:#aeb8d8;transition:all .18s ease}
+html[data-wtheme="midnight"] #side .tab.on{
+ color:#fff;background:linear-gradient(120deg,#7138d9,#315fe0);
+ box-shadow:0 5px 20px #6939db55;
+}
+html[data-wtheme="midnight"] #side .tab.on:after{display:none}
+html[data-wtheme="midnight"] #side .item{
+ background:linear-gradient(145deg,rgba(27,29,67,.66),rgba(11,17,41,.72));
+ border:1px solid #a99bff1d;border-radius:19px;
+ box-shadow:0 7px 22px #02040e28,inset 0 1px 0 #ffffff0a;
+}
+html[data-wtheme="midnight"] #side .item:hover,
+html[data-wtheme="midnight"] #side .item.on{
+ background:linear-gradient(145deg,rgba(65,42,119,.76),rgba(21,39,87,.82));
+ border-color:#986cff70;
+}
+html[data-wtheme="midnight"] #side .sec-h{color:#b7a7e8}
+html[data-wtheme="midnight"] #side .page{
+ background:radial-gradient(ellipse at 12% 0%,#7c3aed20,transparent 42%),linear-gradient(160deg,#0b1024,#090d1c);
+}
+html[data-wtheme="midnight"] #chat .chead{box-shadow:0 8px 28px #02040e35}
+html[data-wtheme="midnight"] #chat .msgs{
+ background:radial-gradient(520px 420px at 85% 10%,#8b5cf624,transparent 66%),radial-gradient(520px 420px at 8% 90%,#2563eb20,transparent 66%),linear-gradient(180deg,#0d1027,#080b19);
+}
+html[data-wtheme="midnight"] #chat .m.me{background:linear-gradient(135deg,#7138d9,#315fe0);box-shadow:0 5px 18px #41228a35}
+html[data-wtheme="midnight"] #chat .m.o{background:rgba(24,28,60,.88);border-color:#a99bff30;backdrop-filter:blur(12px)}
+html[data-wtheme="midnight"] #chat .composer,
+html[data-wtheme="midnight"] #chat .reply-bar{border-color:#a99bff2b}
+html[data-wtheme="midnight"] #chat .composer input,
+html[data-wtheme="midnight"] #chat .composer textarea{
+ background:rgba(255,255,255,.065);border:1px solid #a99bff35;border-radius:20px;
+}
+html[data-wtheme="midnight"] .sheet,
+html[data-wtheme="midnight"] .mention-box,
+html[data-wtheme="midnight"] .toast,
+html[data-wtheme="midnight"] .modal,
+html[data-wtheme="midnight"] .dialog{
+ background:rgba(14,17,43,.96);border:1px solid #9274dc55;
+ box-shadow:0 18px 55px #02040e88;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+}
+html[data-wtheme="midnight"] .fab{box-shadow:0 9px 28px #7138db77,0 0 22px #7138db33}
+html[data-wtheme="midnight"] #p-prof .pf-card,
+html[data-wtheme="midnight"] #p-prof .pf-hero-premium,
+html[data-wtheme="midnight"] #p-prof .pf-q{
+ border-color:#a99bff38;box-shadow:0 12px 32px #02040e55,inset 0 1px 0 #ffffff12;
+}
+@media(max-width:420px){
+ html[data-wtheme="midnight"] #side .item{margin:6px 8px;padding:10px 11px}
+ html[data-wtheme="midnight"] #side .topbar{padding-inline:9px}
+}
