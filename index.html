@@ -2666,19 +2666,34 @@ function saveMessage(m) {
 }
 function openSaved() {
   modal((sh, close) => {
-    sh.append(el('h3', '', 'الرسائل المحفوظة'), el('p', 'mut', 'محفوظة على هذا الجهاز فقط.'));
-    const box = el('div'); sh.append(box);
+    sh.append(el('h3', '', 'الرسائل المحفوظة'), el('p', 'mut', 'محفوظة على هذا الجهاز فقط؛ يمكنك البحث داخلها ونسخها دفعة واحدة.'));
+    const tools = el('div', 'saved-tools');
+    const search = el('input', 'saved-search'); search.type = 'search'; search.placeholder = 'ابحث في الرسائل المحفوظة…'; search.setAttribute('aria-label', 'البحث في الرسائل المحفوظة');
+    const copyAll = el('button', 'btn sec', 'نسخ الكل'); copyAll.type = 'button';
+    const count = el('div', 'pv', '');
+    const box = el('div'); tools.append(search, copyAll); sh.append(tools, count, box);
+    const describe = x => x.body || ({ image: 'صورة', video: 'فيديو', audio: 'رسالة صوتية', file: 'ملف ' + (x.name || '') }[x.kind] || 'رسالة');
     const paint = () => {
-      box.replaceChildren(); const l = savedList();
-      if (!l.length) return box.append(el('div', 'empty', 'لا توجد رسائل محفوظة. اضغط على رسالة واختر "حفظ الرسالة".'));
+      box.replaceChildren(); const all = savedList(), q = search.value.trim().toLocaleLowerCase();
+      const l = all.filter(x => !q || [x.body, x.name, x.chat, x.kind].join(' ').toLocaleLowerCase().includes(q));
+      count.textContent = l.length + ' من ' + all.length + ' رسالة محفوظة';
+      copyAll.disabled = !l.length;
+      if (!all.length) return box.append(el('div', 'empty', 'لا توجد رسائل محفوظة. اضغط على رسالة واختر "حفظ الرسالة".'));
+      if (!l.length) return box.append(el('div', 'empty', 'ماكو نتائج تطابق البحث.'));
       l.forEach(x => {
         const d = el('div', 'item'), mid = el('div', 'mid');
-        mid.append(el('div', '', x.body ? x.body.slice(0, 140) : ({ image: '📷 صورة', video: '🎥 فيديو', audio: '🎤 صوت', file: '📎 ' + x.name }[x.kind] || 'رسالة')), el('div', 'pv', (x.chat || '') + ' · ' + new Date(x.at).toLocaleDateString('ar-IQ')));
+        mid.append(el('div', '', describe(x).slice(0, 140)), el('div', 'pv', (x.chat || '') + ' · ' + (x.at ? new Date(x.at).toLocaleDateString('ar-IQ') : '')));
         d.append(mid);
         if (x.body) d.append(ibtn('copy', 'نسخ', () => navigator.clipboard?.writeText(x.body).then(() => toast('تم النسخ', 'ok'), () => toast('تعذّر النسخ', 'err'))));
         d.append(ibtn('trash', 'حذف', () => { try { localStorage.setItem(savedKey(), JSON.stringify(savedList().filter(y => y.id !== x.id))); } catch (_) {} paint(); }));
         box.append(d);
       });
+    };
+    search.addEventListener('input', paint);
+    copyAll.onclick = () => {
+      const q = search.value.trim().toLocaleLowerCase(), rows = savedList().filter(x => !q || [x.body, x.name, x.chat, x.kind].join(' ').toLocaleLowerCase().includes(q));
+      const content = rows.map(x => '[' + (x.chat || 'محادثة') + ' · ' + (x.at || '') + '] ' + describe(x)).join('\n\n');
+      navigator.clipboard?.writeText(content).then(() => toast('تم نسخ الرسائل المحفوظة', 'ok'), () => toast('تعذّر النسخ؛ تحقق من إذن الحافظة', 'err'));
     };
     paint();
   });
