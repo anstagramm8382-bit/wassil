@@ -1358,11 +1358,11 @@ async function runBulkChatAction(kind) {
 }
 $('selectChatsBtn').onclick=()=>setChatSelectMode(!chatSelectMode);
 function renderLists() {
-  const f = qv(), arr = [...chats.values()].filter(c => !!c.pref.archived === showArch && (!f || c.name.toLowerCase().includes(f)) && (showArch || chatFilter === 'all' || (chatFilter === 'unread' && c.unread > 0) || (chatFilter === 'favorites' && !!c.pref.favorite)))
+  const f = qv(), arr = [...chats.values()].filter(c => !!c.pref.archived === showArch && (!f || c.name.toLowerCase().includes(f)) && (showArch || chatFilter === 'all' || (chatFilter === 'unread' && c.unread > 0) || (chatFilter === 'favorites' && !!c.pref.favorite) || (chatFilter === 'drafts' && !!draftGet(c.id).trim())))
     .sort((a, b) => Number(!!b.pref.pinned) - Number(!!a.pref.pinned) || Number(!!b.pref.favorite) - Number(!!a.pref.favorite) || ctime(b) - ctime(a));
   const fill = (id, list, emptyMsg) => {
     const p = $(id); p.replaceChildren();
-    if (id==='p-chats' && !showArch && !f) { renderStoryStrip(); const filters=el('div','chat-filters'); [['all','الكل'],['unread','غير مقروءة'],['favorites','المفضلة']].forEach(([k,label])=>{const b=el('button','chat-filter'+(chatFilter===k?' on':''),label);b.type='button';b.onclick=()=>{chatFilter=k;renderLists();};filters.append(b);}); p.append(filters); }
+    if (id==='p-chats' && !showArch && !f) { renderStoryStrip(); const filters=el('div','chat-filters'); [['all','الكل'],['unread','غير مقروءة'],['favorites','المفضلة'],['drafts','المسودات']].forEach(([k,label])=>{const b=el('button','chat-filter'+(chatFilter===k?' on':''),label);b.type='button';b.onclick=()=>{chatFilter=k;renderLists();};filters.append(b);}); p.append(filters); }
     if (showArch) p.append(el('div', 'sec-h', 'الأرشيف'));
     if (!list.length && !f) { const e = el('div', 'empty'), mark = el('span', 'wasl-mark empty-mark', 'و'); mark.setAttribute('aria-hidden', 'true'); e.append(mark, el('div', '', emptyMsg)); p.append(e); }
     list.forEach(c => p.append(itemNode(c)));
@@ -1527,7 +1527,7 @@ $('fab').onclick = () => { if (tab === 'groups') newGroup(); else newChatSheet()
 $('menuBtn').onclick = () => menu('وَصْل', [
   { icon: 'pencil', label: 'محادثة جديدة', fn: newChatSheet }, { icon: 'users', label: 'مجموعة جديدة', fn: newGroup },
   { icon: 'archive', label: showArch ? 'عرض المحادثات' : 'الأرشيف', fn: () => { showArch = !showArch; renderLists(); toast(showArch ? 'عرض الأرشيف' : 'عرض المحادثات'); } },
-  { icon: 'user', label: 'ملفي الشخصي', fn: () => setNav('prof') }, { icon: 'sparkle', label: 'عن وصل والمطوّر', fn: openAbout }, { icon: 'flag', label: 'الإبلاغ عن مشكلة في النظام', fn: reportSystemIssue }, { icon: 'logout', label: 'تسجيل الخروج', bad: true, fn: logout }
+  { icon: 'bookmark', label: 'الرسائل المحفوظة', fn: openSaved }, { icon: 'user', label: 'ملفي الشخصي', fn: () => setNav('prof') }, { icon: 'sparkle', label: 'عن وصل والمطوّر', fn: openAbout }, { icon: 'flag', label: 'الإبلاغ عن مشكلة في النظام', fn: reportSystemIssue }, { icon: 'logout', label: 'تسجيل الخروج', bad: true, fn: logout }
 ]);
 
 // ---------- notification center (حقيقي: مبني على أحداث التطبيق وبياناته) ----------
@@ -3205,7 +3205,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.8.3';
+const WASL_APP_VERSION = '1.8.4';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
