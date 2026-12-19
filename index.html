@@ -2000,9 +2000,9 @@ async function getAcceptedContactIds() {
   if (error) { console.warn('WASL contacts scope:', error.message); return new Set(); }
   return new Set((data || []).map(x => x.owner_id === me.id ? x.contact_id : x.owner_id).filter(Boolean));
 }
-async function loadNotes(force=false) {
+async function loadNotes(force=false, contactIdsOverride=null) {
   if(!force && Date.now()-waslNotesLoadedAt<30000)return;
-  const contactIds = await getAcceptedContactIds();
+  const contactIds = contactIdsOverride || await getAcceptedContactIds();
   const allowedIds = [me.id, ...contactIds];
   const { data, error } = await sb.from('wasl_notes').select('id,user_id,note,emoji,created_at,expires_at').in('user_id', allowedIds).gt('expires_at', new Date().toISOString()).order('created_at',{ascending:false});
   if (error) { console.warn('WASL notes:',error.message); return; }
@@ -2052,9 +2052,12 @@ function previewNote(userId) {
   },true);
 }
 async function loadStories() {
-  const contactIds = await getAcceptedContactIds();
-  await loadNotes();
-  const { data, error } = await sb.from('wasl_stories').select('*').or('moderation_status.eq.approved,and(user_id.eq.' + me.id + ',moderation_status.eq.pending)').gt('expires_at', new Date().toISOString()).order('created_at');
+  const [contactIds, storyResult] = await Promise.all([
+    getAcceptedContactIds(),
+    sb.from('wasl_stories').select('*').or('moderation_status.eq.approved,and(user_id.eq.' + me.id + ',moderation_status.eq.pending)').gt('expires_at', new Date().toISOString()).order('created_at')
+  ]);
+  loadNotes(false, contactIds).catch(e => console.warn('WASL notes background load:', e?.message || e));
+  const { data, error } = storyResult;
   if (error) { renderStories(error); return; }
   // Private/contact-only stories are visible only to accepted contacts. Public stories remain public.
   const visibleStories = (data || []).filter(story =>
@@ -2198,11 +2201,17 @@ async function openStory(gi, si) {
   arr.forEach((_, i) => { const b = el('i', i < si ? 'done' : ''); b.append(el('b')); bars.append(b); });
   const tp = el('div', 'top'); tp.append(avatar(s.profiles, 38), nameNode(dispName(s.profiles), s.profiles.is_verified), el('span', '', hm(s.created_at)));
   const x = ibtn('x', 'إغلاق', () => { clearTimeout(svTimer); o.remove(); }); x.style.marginInlineStart = 'auto'; x.style.color = '#fff'; tp.append(x);
-  const url = await signed('wasl-stories', s.media_path);
-  const isV = s.media_type === 'video', m = el(isV ? 'video' : 'img'); if (url) m.src = url; else toast('تعذّر تحميل القصة', 'err');
+  const isV = s.media_type === 'video', m = el(isV ? 'video' : 'img');
   if (isV) { m.autoplay = true; m.playsInline = true; m.onended = () => openStory(gi, si + 1); }
   const zl = el('div', 'zl'), zr = el('div', 'zr'); zl.onclick = () => openStory(gi, si + 1); zr.onclick = () => openStory(gi, Math.max(0, si - 1));
   const bot = el('div', 'bot');
+  // Show the story viewer immediately; fetch its signed media URL in the background.
+  o.append(m, bars, tp, zl, zr, bot); document.body.append(o);
+  signed('wasl-stories', s.media_path).then(url => {
+    if (!o.isConnected) return;
+    if (url) { m.src = url; if (isV) m.play().catch(() => {}); }
+    else toast('تعذّر تحميل القصة', 'err');
+  }).catch(() => { if (o.isConnected) toast('تعذّر تحميل القصة', 'err'); });
   if (s.moderation_status === 'pending' && s.user_id === me.id) bot.append(el('span', '', '⏳ قصتك بانتظار مراجعة الإدارة'));
   if (s.user_id === me.id) {
     const [{data:views,count},{data:reactions}] = await Promise.all([
@@ -2230,9 +2239,29 @@ async function openStory(gi, si) {
     ['❤️','😂','😮','😢','👍','🔥'].forEach(emoji=>{const b=el('button','',emoji);b.type='button';b.onclick=async e=>{e.stopPropagation();const {error}=await sb.from('wasl_story_reactions').upsert({story_id:s.id,user_id:me.id,reaction:emoji},{onConflict:'story_id,user_id'});if(error)return toast(fe(error),'err');toast('تم إرسال تفاعلك '+emoji,'ok');b.style.borderColor='var(--pri)';};reactions.append(b);});
     bot.append(reactions);
     const rp = el('button', 'btn', 'رد على القصة'); rp.type = 'button';
-    rp.onclick = async e => { e.stopPropagation(); const v = await ask({ title: 'الرد على القصة', fields: [{ id: 't', label: 'ردّك', required: true, max: 500 }], ok: 'إرسال' }); if (!v) return; const { data: cid, error: e1 } = await sb.rpc('wasl_start_direct', { other: s.user_id }); if (e1) return toast(fe(e1), 'err'); const { data: replyMsg, error } = await sb.from('wasl_messages').insert({ conversation_id: cid, sender_id: me.id, body: '↩ رد على قصتك: ' + v.t }).select().single(); if (!error) sendWASLMessagePush(replyMsg); toast(error ? fe(error) : 'تم إرسال ردّك', error ? 'err' : 'ok'); }; bot.append(rp);
+    rp.onclick = async e => {
+      e.stopPropagation();
+      const v = await ask({ title: 'الرد على القصة', fields: [{ id: 't', label: 'ردّك', required: true, max: 500 }], ok: 'إرسال' });
+      if (!v) return;
+      const body = '↩ رد على قصتك: ' + v.t.trim();
+      rp.disabled = true; rp.textContent = 'جارٍ إرسال الرد…';
+      try {
+        const existing = [...chats.values()].find(c => !c.is_group && c.op?.id === s.user_id);
+        let cid = existing?.id;
+        if (!cid) {
+          const { data, error: startError } = await sb.rpc('wasl_start_direct', { other: s.user_id });
+          if (startError) throw startError;
+          cid = data;
+        }
+        const { data: replyMsg, error } = await sb.from('wasl_messages').insert({ conversation_id: cid, sender_id: me.id, body }).select().single();
+        if (error) throw error;
+        sendWASLMessagePush(replyMsg);
+        toast('تم إرسال ردّك', 'ok');
+        loadChats();
+      } catch (err) { toast(fe(err), 'err'); }
+      finally { if (rp.isConnected) { rp.disabled = false; rp.textContent = 'رد على القصة'; } }
+    }; bot.append(rp);
   }
-  o.append(m, bars, tp, zl, zr, bot); document.body.append(o);
   const run = bars.children[si]; requestAnimationFrame(() => requestAnimationFrame(() => { if (!isV) run.classList.add('run'); }));
   if (!isV) svTimer = setTimeout(() => openStory(gi, si + 1), 6000);
 }
@@ -3022,7 +3051,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '1.7.4';
+const WASL_APP_VERSION = '1.7.5';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
