@@ -1237,7 +1237,9 @@ async function loadChats() {
     const contactIds = new Set();
     try { const { data: contacts } = await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`); (contacts || []).forEach(x => contactIds.add(x.owner_id === me.id ? x.contact_id : x.owner_id)); contactIdSet = contactIds; } catch (_) {}
     const next = new Map();
-    rows.forEach(r => {
+    // لا تعرض المحادثات المباشرة الفارغة التي أُنشئت بمجرد فتح ملف مستخدم؛ اعرض فقط محادثة فيها رسالة فعلية. المجموعات تبقى ظاهرة حتى قبل أول رسالة.
+    const activeRows = rows.filter(r => !!r.wasl_conversations.is_group || lastOf.has(r.conversation_id));
+    activeRows.forEach(r => {
       const cv = r.wasl_conversations, other = otherOf.get(r.conversation_id), op = other && PP.get(other);
       const sn = other && seen.get(other);
       const canSeeLastSeen = !!(sn && (sn.show_last_seen === 'everyone' || (sn.show_last_seen === 'contacts' && contactIds.has(other))));
