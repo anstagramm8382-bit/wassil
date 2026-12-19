@@ -3,18 +3,18 @@
 -- لا تلمس أي جدول أو سياسة موجودة؛ تضيف جدولاً ودالتين جديدتين فقط.
 
 create table if not exists public.wasl_password_reset_requests (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  username text not null,
-  code_hash text not null,
-  ip_hash text,
-  status text not null default 'pending' check (status in ('pending','approved','rejected','used','expired')),
-  created_at timestamptz not null default now(),
-  expires_at timestamptz not null default (now() + interval '3 days'),
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users(id) on delete cascade,
+  username    text not null,
+  code_hash   text not null,
+  ip_hash     text,
+  status      text not null default 'pending' check (status in ('pending','approved','rejected','used','expired')),
+  created_at  timestamptz not null default now(),
+  expires_at  timestamptz not null default (now() + interval '3 days'),
   reviewed_by uuid references auth.users(id) on delete set null,
   reviewed_at timestamptz,
-  admin_note text,
-  used_at timestamptz
+  admin_note  text,
+  used_at     timestamptz
 );
 create index if not exists wasl_pwreset_user_idx on public.wasl_password_reset_requests (user_id, created_at desc);
 create index if not exists wasl_pwreset_username_idx on public.wasl_password_reset_requests (username, created_at desc);
