@@ -3364,28 +3364,19 @@ function suggestedRow(u) {
   mid.append(nameNode(dispName(u), u.is_verified), el('div', 'pv', u.bio ? u.bio.slice(0, 60) : publicIdentifier(u))); d.append(mid);
   d.onclick = () => userCard(u);
   const b = el('button', 'btn', 'متابعة'); b.type = 'button'; b.style.cssText = 'width:auto;padding:8px 16px;flex:none';
-  b.onclick = async e => { e.stopPropagation(); b.disabled = true; if (await followAction(u.id, true)) { b.textContent = 'تتابعه ✓'; b.classList.add('sec'); } else b.disabled = false; };
+  b.onclick = async e => { e.stopPropagation(); b.disabled = true; if (await followAction(u.id, true)) { toast('تمت المتابعة', 'ok'); d.remove(); } else b.disabled = false; };
   d.append(b); return d;
 }
 async function appendSuggestions(p) {
   if (!p?.isConnected || !me) return;
-  const [featuredRes, list] = await Promise.all([
-    sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').eq('username', '1').maybeSingle(),
-    loadSuggested(8)
-  ]);
+  const list = await loadSuggested(8);
   if (!p.isConnected) return;
   p.querySelectorAll('.sugg-sec').forEach(x => x.remove());
-  const featured = featuredRes?.data && featuredRes.data.id !== me.id ? featuredRes.data : null;
-  if (!featured && !list.length) return;
+  const eligible = list.filter(u => u.id !== me.id);
+  if (!eligible.length) return;
   const sec = el('div', 'sugg-sec'); sec.style.padding = '4px 12px 24px';
   sec.append(el('div', 'sec-h', 'حسابات مقترحة لك'));
-  if (featured) {
-    const card = el('div', 'wasl-featured-suggestion');
-    const tag = el('div', 'wasl-featured-tag', '✦ حساب مقترح من وَصْل');
-    const row = suggestedRow(featured); row.classList.add('wasl-featured-row');
-    card.append(tag, row); sec.append(card);
-  }
-  list.filter(u => u.id !== featured?.id && u.id !== me.id).forEach(u => sec.append(suggestedRow(u)));
+  eligible.forEach(u => sec.append(suggestedRow(u)));
   p.append(sec);
 }
 { const _rc = renderContacts; renderContacts = async function () { await _rc(); appendSuggestions($('p-contacts')); }; }
