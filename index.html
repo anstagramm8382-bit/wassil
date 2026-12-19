@@ -1263,6 +1263,28 @@ function renderPills() {
   document.title = (total ? '(' + total + ') ' : '') + 'WASL | وَصْل';
 }
 const qv = () => $('q').value.trim().toLowerCase();
+// مجلدات المحادثات: تصنيف محلي للحساب الحالي، دون أي تغيير في قاعدة البيانات.
+const chatFolderNamesKey = () => 'wasl_chat_folder_names_' + me.id;
+const chatFolderMapKey = () => 'wasl_chat_folder_map_' + me.id;
+const defaultChatFolders = ['العمل','الدراسة','الأصدقاء','القنوات'];
+function getChatFolderNames(){try{const v=JSON.parse(localStorage.getItem(chatFolderNamesKey())||'null');return Array.isArray(v)&&v.length?v.filter(x=>typeof x==='string'&&x.trim()).slice(0,20):defaultChatFolders.slice();}catch(_){return defaultChatFolders.slice();}}
+function getChatFolderMap(){try{const v=JSON.parse(localStorage.getItem(chatFolderMapKey())||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch(_){return {};}}
+function getChatFolder(id){return getChatFolderMap()[id]||'';}
+function setChatFolder(id,name){const map=getChatFolderMap();if(name)map[id]=name;else delete map[id];try{localStorage.setItem(chatFolderMapKey(),JSON.stringify(map));return true;}catch(_){toast('تعذّر حفظ تصنيف المحادثة على هذا الجهاز','err');return false;}}
+function openChatFolderPicker(chat){
+  const names=getChatFolderNames(),opts=[['','بدون مجلد'],...names.map(x=>[x,x])];
+  ask({title:'تصنيف المحادثة',text:'اختر المجلد الذي تظهر فيه هذه المحادثة.',fields:[{id:'folder',type:'select',label:'المجلد',options:opts,value:getChatFolder(chat.id)}],ok:'حفظ'}).then(v=>{if(!v)return;if(setChatFolder(chat.id,v.folder))renderLists();});
+}
+function openChatFolderManager(){
+  modal((sh,close)=>{
+    sh.append(el('h3','','مجلدات المحادثات'),el('p','mut','تنظيم محلي لهذا الجهاز فقط؛ لا يغيّر بيانات المحادثات أو إعدادات Supabase.'));
+    const list=el('div');sh.append(list);
+    const paint=()=>{list.replaceChildren();getChatFolderNames().forEach(name=>{const row=el('div','item'),mid=el('div','mid');mid.append(el('b','',name),el('div','pv',Object.values(getChatFolderMap()).filter(x=>x===name).length+' محادثة'));row.append(mid,ibtn('trash','حذف المجلد',()=>{const names=getChatFolderNames().filter(x=>x!==name);try{localStorage.setItem(chatFolderNamesKey(),JSON.stringify(names));const map=getChatFolderMap();Object.keys(map).forEach(id=>{if(map[id]===name)delete map[id];});localStorage.setItem(chatFolderMapKey(),JSON.stringify(map));paint();renderLists();}catch(_){toast('تعذّر تحديث المجلدات','err');}}));list.append(row);});};
+    const name=el('input');name.placeholder='اسم مجلد جديد';name.maxLength=24;name.style.marginTop='12px';
+    const add=el('button','btn','إضافة مجلد');add.type='button';add.style.marginTop='8px';add.onclick=()=>{const v=name.value.trim();if(!v)return toast('اكتب اسم المجلد');const names=getChatFolderNames();if(names.some(x=>x.toLowerCase()===v.toLowerCase()))return toast('هذا المجلد موجود مسبقاً');if(names.length>=20)return toast('وصلت إلى الحد الأقصى للمجلدات');try{localStorage.setItem(chatFolderNamesKey(),JSON.stringify([...names,v]));name.value='';paint();renderLists();}catch(_){toast('تعذّر حفظ المجلد','err');}};
+    const done=el('button','btn sec','إغلاق');done.type='button';done.style.marginTop='8px';done.onclick=close;sh.append(name,add,done);paint();
+  });
+}
 function itemNode(c) {
   const d = el('div', 'item' + (cur && cur.id === c.id ? ' on' : '') + (selectedChatIds.has(c.id) ? ' selected-chat' : ''));
   d.setAttribute('role', 'button');
@@ -1278,6 +1300,9 @@ function itemNode(c) {
   if (c.pref.pinned) { const m = ic('pin'); m.style.cssText = 'width:14px;height:14px;color:var(--mut);margin-inline-start:6px'; nm.append(m); }
   r1.append(nm, el('span', 'tm' + (c.unread ? ' u' : ''), c.last ? listTime(c.last.created_at) : ''));
   r2.append(pvNode(c));
+  const folder=getChatFolder(c.id);
+  if(folder){const tag=el('span','tm',folder);tag.style.cssText='font-size:10px;border:1px solid var(--line);border-radius:8px;padding:1px 5px;flex:none';r2.append(tag);}
+  const folderBtn=ibtn('folder','تغيير مجلد المحادثة',()=>openChatFolderPicker(c));folderBtn.style.cssText='width:28px;height:28px;opacity:.72';folderBtn.onclick=e=>{e.stopPropagation();openChatFolderPicker(c);};r2.append(folderBtn);
   if (c.unread) { const b = el('span', 'pill', c.unread > 99 ? '99+' : c.unread); if (c.pref.muted) b.style.background = '#3a4a78'; r2.append(b); }
   mid.append(r1, r2); d.append(mid, pick); d.onclick = () => chatSelectMode ? toggleChatSelection(c.id) : openChat(c); return d;
 }
@@ -1359,11 +1384,20 @@ async function runBulkChatAction(kind) {
 }
 $('selectChatsBtn').onclick=()=>setChatSelectMode(!chatSelectMode);
 function renderLists() {
-  const f = qv(), arr = [...chats.values()].filter(c => !!c.pref.archived === showArch && (!f || c.name.toLowerCase().includes(f)) && (showArch || chatFilter === 'all' || (chatFilter === 'unread' && c.unread > 0) || (chatFilter === 'favorites' && !!c.pref.favorite) || (chatFilter === 'drafts' && !!draftGet(c.id).trim())))
+  const f = qv(), arr = [...chats.values()].filter(c => !!c.pref.archived === showArch && (!f || c.name.toLowerCase().includes(f)) && (showArch || chatFilter === 'all' || (chatFilter === 'unread' && c.unread > 0) || (chatFilter === 'favorites' && !!c.pref.favorite) || (chatFilter === 'drafts' && !!draftGet(c.id).trim())) && (showArch || !activeChatFolder || activeChatFolder==='all' || getChatFolder(c.id)===activeChatFolder))
     .sort((a, b) => Number(!!b.pref.pinned) - Number(!!a.pref.pinned) || Number(!!b.pref.favorite) - Number(!!a.pref.favorite) || ctime(b) - ctime(a));
   const fill = (id, list, emptyMsg) => {
     const p = $(id); p.replaceChildren();
-    if (id==='p-chats' && !showArch && !f) { renderStoryStrip(); const filters=el('div','chat-filters'); [['all','الكل'],['unread','غير مقروءة'],['favorites','المفضلة'],['drafts','المسودات']].forEach(([k,label])=>{const b=el('button','chat-filter'+(chatFilter===k?' on':''),label);b.type='button';b.onclick=()=>{chatFilter=k;renderLists();};filters.append(b);}); p.append(filters); }
+    if (id==='p-chats' && !showArch && !f) {
+      renderStoryStrip();
+      const filters=el('div','chat-filters');
+      [['all','الكل'],['unread','غير مقروءة'],['favorites','المفضلة'],['drafts','المسودات']].forEach(([k,label])=>{const b=el('button','chat-filter'+(chatFilter===k?' on':''),label);b.type='button';b.onclick=()=>{chatFilter=k;activeChatFolder='all';renderLists();};filters.append(b);});
+      p.append(filters);
+      const folders=el('div','chat-filters');
+      const all=el('button','chat-filter'+(activeChatFolder==='all'?' on':''),'كل المجلدات');all.type='button';all.onclick=()=>{activeChatFolder='all';renderLists();};folders.append(all);
+      getChatFolderNames().forEach(name=>{const b=el('button','chat-filter'+(activeChatFolder===name?' on':''),name);b.type='button';b.onclick=()=>{activeChatFolder=name;chatFilter='all';renderLists();};folders.append(b);});
+      const manage=el('button','chat-filter','＋ إدارة');manage.type='button';manage.onclick=openChatFolderManager;folders.append(manage);p.append(folders);
+    }
     if (showArch) p.append(el('div', 'sec-h', 'الأرشيف'));
     if (!list.length && !f) { const e = el('div', 'empty'), mark = el('span', 'wasl-mark empty-mark', 'و'); mark.setAttribute('aria-hidden', 'true'); e.append(mark, el('div', '', emptyMsg)); p.append(e); }
     list.forEach(c => p.append(itemNode(c)));
@@ -2654,6 +2688,7 @@ function openSaved() {
 const chatReminderKey = () => 'wasl_chat_reminders_' + (me?.id || 'guest');
 function getChatReminders(){try{const v=JSON.parse(localStorage.getItem(chatReminderKey())||'[]');return Array.isArray(v)?v:[]}catch(_){return[]}}
 function putChatReminders(rows){try{localStorage.setItem(chatReminderKey(),JSON.stringify(rows.slice(0,200)));return true}catch(_){toast('تعذّر حفظ التذكير','err');return false}}
+let activeChatFolder='all';
 let chatReminderTimer=0,chatReminderBusy=false;
 function startChatReminderChecks(){if(chatReminderTimer)clearInterval(chatReminderTimer);checkChatReminders();chatReminderTimer=setInterval(checkChatReminders,30000)}
 function checkChatReminders(){
