@@ -2022,7 +2022,7 @@ function renderStories(err) {
   const mineG = SG.find(a => a[0].user_id === me.id);
   const my = el('div', 'item'), rr = el('div', 'ring' + (mineG ? '' : ' add')); rr.append(avatar(prof, 52)); my.append(rr);
   const mid = el('div', 'mid'); mid.append(el('div', 'nm', 'قصتي'), el('div', 'pv', mineG ? mineG.length + ' قصة · اضغط للعرض' : 'اضغط لإضافة قصة')); my.append(mid);
-  my.append(ibtn('camera', 'التقاط بالكاميرا', e => { e.stopPropagation(); openStoryCamera(); }));
+  my.append(ibtn('image', 'التقاط بالكاميرا', e => { e.stopPropagation(); openStoryCamera(); }));
   my.append(ibtn('plus', 'اختيار صورة أو فيديو', e => { e.stopPropagation(); $('sfile').click(); }));
   my.onclick = () => mineG ? openStory(SG.indexOf(mineG), 0) : $('sfile').click(); p.append(my);
   if (err) { p.append(el('div', 'empty', fe(err))); return; }
