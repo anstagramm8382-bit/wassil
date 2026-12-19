@@ -2787,6 +2787,33 @@ async function installWASL() {
   }, true);
 }
 
+
+function showFirstOpenInstallPrompt() {
+  const standalone = window.matchMedia && (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
+  if (standalone) return;
+  try { if (localStorage.getItem('wasl_first_install_prompt_v1') === '1') return; } catch (_) {}
+  modal((sh, close) => {
+    sh.append(el('h3', '', 'ثبّت وَصْل على جهازك'));
+    sh.append(el('p', 'mut', 'حتى تفتح وَصْل من أيقونته مباشرة، وتبقى المحادثات أقرب إلك. التثبيت يحتاج موافقتك من المتصفح.'));
+    const install = el('button', 'btn', 'تثبيت التطبيق الآن');
+    install.type = 'button';
+    install.onclick = () => {
+      try { localStorage.setItem('wasl_first_install_prompt_v1', '1'); } catch (_) {}
+      close();
+      installWASL();
+    };
+    const later = el('button', 'btn sec', 'المتابعة بدون تثبيت حالياً');
+    later.type = 'button';
+    later.style.marginTop = '8px';
+    later.onclick = () => {
+      try { localStorage.setItem('wasl_first_install_prompt_v1', '1'); } catch (_) {}
+      close();
+    };
+    sh.append(install, later);
+  }, true);
+}
+setTimeout(showFirstOpenInstallPrompt, 1400);
+
 // ---------- mandatory app updates ----------
 const WASL_APP_VERSION = '1.6.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
