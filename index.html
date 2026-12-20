@@ -2056,7 +2056,7 @@ async function renderReels() {
       media.setAttribute('aria-label','تشغيل الفيديو');
       media.onclick = () => { if (media.paused) media.play().catch(() => {}); else media.pause(); };
       const sound = el('button','reel-sound-toggle'); sound.type='button'; sound.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت'; sound.setAttribute('aria-label',sound.title); sound.append(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));
-      sound.onclick = async e => { e.stopPropagation(); REELS_SOUND_ENABLED=!REELS_SOUND_ENABLED; document.querySelectorAll('#p-reels video').forEach(v=>{v.muted=!REELS_SOUND_ENABLED;}); sound.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت'; sound.setAttribute('aria-label',sound.title); sound.replaceChildren(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x')); if(media.paused)try{await media.play();}catch(_){} };
+      sound.onclick = async e => { e.stopPropagation(); REELS_SOUND_ENABLED=!REELS_SOUND_ENABLED; document.querySelectorAll('#p-reels video').forEach(v=>{v.muted=!REELS_SOUND_ENABLED;}); sound.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت'; sound.setAttribute('aria-label',sound.title); document.querySelectorAll('#p-reels .reel-sound-toggle').forEach(btn=>{btn.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت';btn.setAttribute('aria-label',btn.title);btn.replaceChildren(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));}); if(media.paused)try{await media.play();}catch(_){} };
       const hint = el('div','reel-play-hint'); hint.append(ic('play')); card.append(media, hint, sound);
       media.addEventListener('play',()=>card.classList.remove('paused')); media.addEventListener('pause',()=>card.classList.add('paused'));
     } else {
@@ -2084,7 +2084,6 @@ async function renderReels() {
   if ('IntersectionObserver' in window) {
     REELS_OBSERVER = new IntersectionObserver(entries => {
       const videos=[...list.querySelectorAll('video')];
-      const visible=videos.map(v=>({v,ratio:REELS_OBSERVER?.takeRecords?0:0})); 
       entries.forEach(entry=>{const v=entry.target;v.dataset.visibleRatio=String(entry.isIntersecting?entry.intersectionRatio:0);});
       let active=null,best=.55;
       videos.forEach(v=>{const ratio=Number(v.dataset.visibleRatio||0);if(ratio>best){best=ratio;active=v;}});
@@ -3264,7 +3263,7 @@ function bubble(m) {
   const mt = el('div', 'mt'); if (m.edited_at) mt.append(el('span', '', 'معدّلة')); mt.append(el('span', '', hm(m.created_at))); if (mine && m.moderation_status === 'approved') mt.append(tickNode(m));
   d.append(mt);
   if (m.moderation_status === 'approved' && m.kind === 'poll') renderPollBubble(m,d);
-  // Reactions are shown only in the long-press picker, not as a permanent row.
+  if (m.moderation_status === 'approved') renderMessageReactionBar(m,d);
   let swipeStart = null, suppressMsgClick = false;
   if (cur?.is_group && m.moderation_status === 'approved') {
     d.addEventListener('touchstart', e => { if (e.touches.length !== 1) { swipeStart = null; return; } const t = e.touches[0]; swipeStart = { x: t.clientX, y: t.clientY }; }, { passive: true });
@@ -3875,6 +3874,18 @@ function showMessageReactionPicker(m,anchor) {
   document.body.append(picker);
   const close=e=>{if(!picker.contains(e.target)){picker.remove();document.removeEventListener('pointerdown',close,true);}};
   setTimeout(()=>document.addEventListener('pointerdown',close,true),0);
+}
+function renderMessageReactionBar(m,host) {
+  const rows=reactionCache.get(m.id)||[];
+  if(!rows.length)return;
+  const wrap=el('div','message-reactions');
+  [...new Set(rows.map(r=>r.emoji))].forEach(emoji=>{
+    const matching=rows.filter(r=>r.emoji===emoji), mine=matching.some(r=>r.user_id===me.id);
+    const b=el('button','reaction-pill'+(mine?' mine':''));b.type='button';b.textContent=emoji+' '+matching.length;b.title=mine?'إزالة تفاعلك':'تفاعل';
+    b.onclick=e=>{e.stopPropagation();toggleMessageReaction(m,emoji);};
+    wrap.append(b);
+  });
+  host.append(wrap);
 }
 async function createPoll() {
   if(!cur)return toast('افتح محادثة أولاً','err');
