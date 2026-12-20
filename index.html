@@ -519,7 +519,7 @@ html[data-wtheme="wasl"] #chat{background:radial-gradient(520px 380px at 78% 4%,
 
 .wf-act.wf-like.on{color:#ff5c8a}.wf-act.wf-like.on .ic{fill:#ff5c8a;stroke:#ff5c8a}
 .wf-comments{max-height:46vh;overflow:auto;margin:6px 0 10px}
-.wf-cm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ffffff10}
+.wf-cm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ffffff10}.wf-cm-reply{margin-inline-start:42px;padding-top:5px;border-bottom:0;border-inline-start:2px solid var(--pri);padding-inline-start:10px}
 .wf-cm .who{flex:1;min-width:0}.wf-cm .who p{margin:3px 0 0;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}.wf-cm small{color:var(--mut);margin-inline-start:8px;font-size:11.5px}
 .wf-cm-in{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.wf-cm-in textarea{flex:1;min-width:0;resize:none;border-radius:14px}.wf-cm-in .btn{width:auto;padding:10px 18px;min-height:0}
 </style>
@@ -744,7 +744,7 @@ let me, prof, cur = null, M = [], hasMore = false, loadingMore = false, reply = 
 let pinnedMessages = [];
 let listReadIds = new Set();
 let readCounts = new Map(), readersByMessage = new Map(), canViewReceiptDetails = false, typingTimer = 0, typingPoll = 0, typingActive = false, showArch = false, tab = 'chats', nav = 'home', isStaff = false;
-let rtChan = null, listTimer = 0, loadingChats = false, again = false, rec = null, SG = [], lastDay = '';
+let rtChan = null, rtRetryTimer = 0, rtRetryDelay = 1000, listTimer = 0, loadingChats = false, again = false, rec = null, SG = [], lastDay = '';
 applyHomeBackground();
 
 // ---------- utils ----------
@@ -1357,12 +1357,34 @@ async function endCall(status='ended',update=true){
  if(callChannel){try{await sb.removeChannel(callChannel)}catch(_){}callChannel=null;}document.getElementById('wasl-call-overlay')?.remove();
 }
 
+async function syncCurrentChatAfterReconnect() {
+  if (!cur || document.hidden) return;
+  const id = cur.id, latest = M.length ? M[M.length - 1].created_at : null;
+  let q = sb.from('wasl_messages').select('*').eq('conversation_id', id).order('created_at', { ascending: true }).limit(500);
+  if (latest) q = q.gte('created_at', latest);
+  const { data, error } = await q;
+  if (error || cur?.id !== id || !data?.length) return;
+  const fresh = await filterHiddenMessages(data);
+  const known = new Set(M.map(x => x.id));
+  const missing = fresh.filter(x => !known.has(x.id));
+  if (!missing.length) return;
+  await ensureProfiles([...new Set(missing.map(x => x.sender_id))]);
+  if (cur?.id !== id) return;
+  M = [...M, ...missing].sort((a,b) => new Date(a.created_at)-new Date(b.created_at));
+  await loadMessageReactions(missing);
+  paint(true);
+  if (document.visibilityState === 'visible') sb.rpc('wasl_mark_conversation_read', { p_conversation: id }).then(()=>{},()=>{});
+}
 function startRealtime() {
-  if (rtChan) { try { sb.removeChannel(rtChan); } catch (_) {} }
-  rtChan = sb.channel('wasl-main')
+  if (!me) return;
+  clearTimeout(rtRetryTimer); rtRetryTimer = 0;
+  const previous = rtChan; rtChan = null;
+  if (previous) { try { sb.removeChannel(previous); } catch (_) {} }
+  const channel = sb.channel('wasl-main')
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wasl_call_sessions', filter: 'callee_id=eq.'+me.id }, p => incomingCall(p.new))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wasl_call_sessions' }, p => { if(activeCall&&p.new.id===activeCall.id&&['rejected','ended','missed','cancelled'].includes(p.new.status))endCall(p.new.status,false); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_messages' }, onRT)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_message_reads' }, onReadRT)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_pinned_messages' }, p => {
       const cid = p.new?.conversation_id || p.old?.conversation_id;
       if (cur && cid === cur.id) loadPinnedMessages(cid);
@@ -1375,8 +1397,38 @@ function startRealtime() {
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wasl_follows', filter: 'following_id=eq.' + me.id }, async p => {
       await addFollowNotification(p.new, true);
     })
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_contacts', filter: 'contact_id=eq.' + me.id }, async () => { await syncContactNotifs(true); })
-    .subscribe();
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'wasl_contacts', filter: 'contact_id=eq.' + me.id }, async () => { await syncContactNotifs(true); });
+  rtChan = channel;
+  channel.subscribe((status, err) => {
+    if (rtChan !== channel) return;
+    if (status === 'SUBSCRIBED') {
+      rtRetryDelay = 1000;
+      syncCurrentChatAfterReconnect();
+    } else if (['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)) {
+      console.warn('WASL Realtime:', status, err || '');
+      clearTimeout(rtRetryTimer);
+      const wait = rtRetryDelay;
+      rtRetryDelay = Math.min(rtRetryDelay * 2, 30000);
+      rtRetryTimer = setTimeout(() => { if (me && rtChan === channel) startRealtime(); }, wait);
+    }
+  });
+}
+async function onReadRT(p) {
+  const r = p.new || p.old;
+  if (!r || !cur || r.conversation_id !== cur.id) return;
+  const m = M.find(x => x.id === r.message_id);
+  if (!m || m.sender_id !== me.id || prof?.show_read_receipts === false) return;
+  if (p.eventType !== 'DELETE' && r.user_id !== me.id && r.is_visible) readCounts.set(m.id, 1);
+  else await loadReads([m]);
+  syncReadTicks();
+  scheduleList();
+}
+function syncReadTicks() {
+  document.querySelectorAll('[data-rid]').forEach(n => {
+    const rd = !!readCounts.get(n.dataset.rid);
+    n.classList.toggle('rd', rd);
+    n.replaceChildren(ic(rd ? 'checks' : 'check', 'tick'));
+  });
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(loadChats, 420); }
 async function onRT(p) {
@@ -1833,32 +1885,45 @@ function openPostComments(po, owner, onCount) {
   modal((sh, close) => {
     sh.append(el('h3', '', 'التعليقات'));
     const list = el('div', 'wf-comments'), err = el('div', 'mut'); sh.append(list, err);
+    let replyTarget = null, commentRows = [];
     const load = async () => {
       list.replaceChildren(el('div', 'mut', 'جارٍ التحميل…'));
-      const { data, error } = await sb.from('wasl_post_comments').select('id,author_id,body,created_at').eq('post_id', po.id).order('created_at', { ascending: true }).limit(200);
+      const { data, error } = await sb.from('wasl_post_comments').select('id,author_id,body,created_at,parent_comment_id').eq('post_id', po.id).order('created_at', { ascending: true }).limit(300);
       list.replaceChildren(); if (error) { list.append(el('div', 'mut', fe(error))); return; }
-      const rows = data || []; onCount(rows.length);
-      const miss = [...new Set(rows.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
+      commentRows = data || []; onCount(commentRows.length);
+      const miss = [...new Set(commentRows.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
       if (miss.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', miss); (ps || []).forEach(x => PP.set(x.id, x)); }
-      if (!rows.length) list.append(el('div', 'mut', 'لا توجد تعليقات بعد. كن أول من يعلّق.'));
-      rows.forEach(r => {
+      if (!commentRows.length) list.append(el('div', 'mut', 'لا توجد تعليقات بعد. كن أول من يعلّق.'));
+      const byParent = new Map();
+      commentRows.forEach(x => { const k=x.parent_comment_id||'root'; if(!byParent.has(k))byParent.set(k,[]); byParent.get(k).push(x); });
+      const renderOne = (r, isReply=false) => {
         const u = r.author_id === me.id ? prof : (PP.get(r.author_id) || { username: 'user' });
-        const d = el('div', 'wf-cm'), who = el('div', 'who'), b = el('b', '', dispName(u)); who.append(b, el('small', '', postTime(r.created_at)), el('p', '', r.body));
+        const d = el('div', 'wf-cm'+(isReply?' wf-cm-reply':'')), who = el('div', 'who'), b = el('b', '', dispName(u));
+        who.append(b, el('small', '', postTime(r.created_at)), el('p', '', r.body));
         d.append(avatar(u, 36), who);
+        if (!isReply) d.append(ibtn('reply', 'الرد على التعليق', () => { replyTarget=r; ta.placeholder='الرد على '+dispName(u)+'…'; ta.focus(); cancelReply.classList.remove('hide'); }));
         if (r.author_id === me.id || po.author_id === me.id) d.append(ibtn('trash', 'حذف التعليق', async () => {
-          const { error: e2 } = await sb.from('wasl_post_comments').delete().eq('id', r.id); if (e2) return toast(fe(e2), 'err'); load();
+          const { error: e2 } = await sb.from('wasl_post_comments').delete().eq('id', r.id); if (e2) return toast(fe(e2), 'err'); if(replyTarget?.id===r.id) resetReply(); load();
         }));
         list.append(d);
+      };
+      (byParent.get('root')||[]).forEach(root => {
+        renderOne(root,false);
+        (byParent.get(root.id)||[]).forEach(child=>renderOne(child,true));
       });
     };
     const row = el('div', 'wf-cm-in'), ta = el('textarea'); ta.placeholder = 'اكتب تعليقاً…'; ta.maxLength = 500; ta.rows = 1;
+    const cancelReply = el('button','btn sec hide','إلغاء الرد'); cancelReply.type='button';
     const go = el('button', 'btn', 'إرسال'); go.type = 'button';
+    function resetReply(){replyTarget=null;ta.placeholder='اكتب تعليقاً…';cancelReply.classList.add('hide');}
+    cancelReply.onclick=resetReply;
     go.onclick = async () => {
       const body = ta.value.trim(); if (!body) return; go.disabled = true;
-      const { error } = await sb.from('wasl_post_comments').insert({ post_id: po.id, body });
-      go.disabled = false; if (error) { err.textContent = fe(error); return; } err.textContent = ''; ta.value = ''; load();
+      const payload={post_id:po.id,body}; if(replyTarget)payload.parent_comment_id=replyTarget.id;
+      const { error } = await sb.from('wasl_post_comments').insert(payload);
+      go.disabled = false; if (error) { err.textContent = fe(error); return; } err.textContent = ''; ta.value = ''; resetReply(); load();
     };
-    row.append(ta, go); sh.append(row, (() => { const x = el('button', 'btn sec', 'إغلاق'); x.type = 'button'; x.onclick = close; return x; })());
+    row.append(ta, cancelReply, go); sh.append(row, (() => { const x = el('button', 'btn sec', 'إغلاق'); x.type = 'button'; x.onclick = close; return x; })());
     load();
   });
 }
@@ -3878,7 +3943,7 @@ function createGroupEvent(c,refresh,sh){
 function setOnline() { $('offline').classList.toggle('hide', navigator.onLine); }
 addEventListener('offline', setOnline);
 addEventListener('online', () => { setOnline(); if (me) { loadChats(); startRealtime(); if (cur) refreshChatPresence(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { loadChats(); if (cur) refreshChatPresence(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { loadChats(); if (cur) { refreshChatPresence(); syncCurrentChatAfterReconnect(); sb.rpc('wasl_mark_conversation_read', { p_conversation: cur.id }).then(()=>{},()=>{}); } if (!rtChan) startRealtime(); } });
 addEventListener('error', e => console.warn('WASL error:', e.message));
 addEventListener('unhandledrejection', e => console.warn('WASL rejection:', e.reason && e.reason.message));
 window.addEventListener('beforeinstallprompt', e => {
@@ -3981,7 +4046,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.3';
+const WASL_APP_VERSION = '2.12.4';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
