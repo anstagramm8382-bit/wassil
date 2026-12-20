@@ -49,6 +49,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable="true"],[contenteditable=""]{ -webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default}
+/* Allow copying diagnostic/error text only; the rest of the app remains non-selectable. */
+#err,.err,#auth .err{ -webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default;cursor:text}
 html,body{height:100%;margin:0;overflow:hidden}
 body{font-family:"Tajawal","Segoe UI",system-ui,Tahoma,sans-serif;background:var(--bg);color:var(--tx);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .hide{display:none!important}
@@ -3562,7 +3564,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.3.1';
+const WASL_APP_VERSION = '2.3.2';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
