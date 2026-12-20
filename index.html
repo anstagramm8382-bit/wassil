@@ -1401,6 +1401,16 @@ function itemNode(c) {
   mid.append(r1, r2); d.append(mid, pick); d.onclick = () => chatSelectMode ? toggleChatSelection(c.id) : openChat(c); return d;
 }
 const ctime = c => c.last ? new Date(c.last.created_at).getTime() : 0;
+function openStoryComposer() {
+  modal((sh,close)=>{
+    sh.append(el('h3','','إضافة إلى قصتك'));
+    const note=el('button','mi');note.type='button';note.append(ic('message-circle'),el('span','','نشر ملاحظة'),el('small','mut','نص قصير يظهر فوق صورتك لمدة 24 ساعة'));
+    note.onclick=()=>{close();editMyNote();};
+    const story=el('button','mi');story.type='button';story.append(ic('image'),el('span','','نشر قصة'),el('small','mut','اختر صورة أو فيديو من جهازك'));
+    story.onclick=()=>{close();setTimeout(()=>$('sfile').click(),80);};
+    sh.append(note,story);
+  });
+}
 function renderStoryStrip() {
   const p=$('p-chats'); if(!p)return;
   const strip=el('div','story-strip');
@@ -1421,7 +1431,7 @@ function renderStoryStrip() {
     chip.append(el('div','story-label',isMine?(arr?'قصتي':'إضافة قصة'):dispName(u)));
     const latestTime=arr?.[arr.length-1]?.created_at||note?.created_at;
     if(latestTime)chip.append(el('small','story-time',listTime(latestTime)));
-    ring.onclick=()=>isMine?(arr?openStory(SG.indexOf(arr),0):$('sfile').click()):(arr?openStory(SG.indexOf(arr),0):previewNote(userId));
+    ring.onclick=()=>isMine?(arr?openStory(SG.indexOf(arr),0):openStoryComposer()):(arr?openStory(SG.indexOf(arr),0):previewNote(userId));
     return chip;
   };
   strip.append(make(me.id));
@@ -2446,7 +2456,7 @@ function previewNote(userId) {
 async function loadStories() {
   const [contactIds, storyResult] = await Promise.all([
     getAcceptedContactIds(),
-    sb.from('wasl_stories').select('*').or('moderation_status.eq.approved,and(user_id.eq.' + me.id + ',moderation_status.eq.pending)').gt('expires_at', new Date().toISOString()).order('created_at')
+    sb.from('wasl_stories').select('*').or('moderation_status.eq.approved,user_id.eq.' + me.id).gt('expires_at', new Date().toISOString()).order('created_at')
   ]);
   loadNotes(false, contactIds).catch(e => console.warn('WASL notes background load:', e?.message || e));
   const { data, error } = storyResult;
@@ -2495,9 +2505,9 @@ function renderStories(err) {
   const mineG = SG.find(a => a[0].user_id === me.id);
   const my = el('div', 'item'), rr = el('div', 'ring' + (mineG ? '' : ' add')); rr.append(avatar(prof, 52)); my.append(rr);
   const mid = el('div', 'mid'); mid.append(el('div', 'nm', 'قصتي'), el('div', 'pv', mineG ? mineG.length + ' قصة · اضغط للعرض' : 'اضغط لإضافة قصة')); my.append(mid);
+  my.append(ibtn('plus', 'إضافة قصة أو ملاحظة', e => { e.stopPropagation(); openStoryComposer(); }));
   my.append(ibtn('image', 'التقاط بالكاميرا', e => { e.stopPropagation(); openStoryCamera(); }));
-  my.append(ibtn('plus', 'اختيار صورة أو فيديو', e => { e.stopPropagation(); $('sfile').click(); }));
-  my.onclick = () => mineG ? openStory(SG.indexOf(mineG), 0) : $('sfile').click(); p.append(my);
+  my.onclick = () => mineG ? openStory(SG.indexOf(mineG), 0) : openStoryComposer(); p.append(my);
   if (err) { p.append(el('div', 'empty', fe(err))); return; }
   const others = SG.filter(a => a[0].user_id !== me.id);
   if (others.length) p.append(el('div', 'sec-h', 'آخر التحديثات'));
@@ -2576,12 +2586,38 @@ async function processStoryFile(f) {
     },false,()=>resolve(false));
   });
   URL.revokeObjectURL(previewUrl);if(!done)return;
+  const uploadPreviewUrl=URL.createObjectURL(f);
+  let closeProgress=()=>{};
+  const progressClose=modal((sh,close)=>{
+    closeProgress=close;
+    sh.append(el('h3','','جارٍ نشر قصتك'));
+    const frame=el('div','wasl-story-progress-frame');
+    const media=el(isVideo?'video':'img','wasl-story-progress-media');media.src=uploadPreviewUrl;
+    if(isVideo){media.muted=true;media.playsInline=true;media.loop=true;media.autoplay=true;}
+    const shade=el('div','wasl-story-progress-shade');
+    const percent=el('b','wasl-story-progress-percent','0%');
+    const track=el('div','wasl-story-progress-track'),fill=el('i');track.append(fill);
+    shade.append(percent,track);frame.append(media,shade);sh.append(frame);
+    sh.append(el('p','mut','خلي وَصْل مفتوحاً إلى أن يكتمل الرفع.'));
+  },true);
   try{
-    toast('جارٍ رفع القصة…');const path=`${me.id}/${crypto.randomUUID()}.${ext(f.name)}`;
-    await up('wasl-stories',path,f,prog);prog(0);
+    const path=`${me.id}/${crypto.randomUUID()}.${ext(f.name)}`;
+    await up('wasl-stories',path,f,value=>{
+      const pct=Math.max(0,Math.min(100,Math.round(value*100)));
+      const frame=document.querySelector('.wasl-story-progress-frame');
+      const label=frame?.querySelector('.wasl-story-progress-percent');
+      const fill=frame?.querySelector('.wasl-story-progress-track i');
+      if(label)label.textContent=pct+'%';
+      if(fill)fill.style.width=pct+'%';
+    });
     const {error}=await sb.from('wasl_stories').insert({media_path:path,media_type:isVideo?'video':'image',audience,keep_archive:archive});
-    if(error)throw error;toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين','ok');loadStories();
-  }catch(x){prog(0);toast(fe(x),'err');}
+    if(error)throw error;
+    closeProgress();URL.revokeObjectURL(uploadPreviewUrl);
+    toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين','ok');
+    await loadStories();
+  }catch(x){
+    closeProgress();URL.revokeObjectURL(uploadPreviewUrl);toast(fe(x),'err');
+  }
 }
 $('sfile').onchange = e => { const f=e.target.files?.[0]; e.target.value=''; processStoryFile(f); };
 let svTimer = 0;
@@ -4602,6 +4638,14 @@ $('forgotpw').onclick = openPasswordReset;
 })();
 </script>
 
+<style id="wasl-story-progress-v223">
+.wasl-story-progress-frame{position:relative;width:min(100%,300px);height:min(58vh,440px);min-height:220px;margin:12px auto;border:1px solid #ffffff35;border-radius:18px;overflow:hidden;background:#050912;display:grid;place-items:center}
+.wasl-story-progress-media{width:100%;height:100%;object-fit:contain;display:block}
+.wasl-story-progress-shade{position:absolute;inset:auto 10px 10px;padding:10px 12px;border:1px solid #ffffff35;border-radius:13px;background:#050912d9;backdrop-filter:blur(8px);display:flex;align-items:center;gap:10px}
+.wasl-story-progress-percent{font-size:12px;min-width:34px;text-align:center;color:#fff;font-variant-numeric:tabular-nums}
+.wasl-story-progress-track{height:5px;flex:1;border-radius:8px;background:#ffffff35;overflow:hidden}
+.wasl-story-progress-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--pri),var(--vio));transition:width .12s linear}
+</style>
 </body>
 </html>
 
