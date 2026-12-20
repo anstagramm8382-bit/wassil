@@ -2616,13 +2616,18 @@ async function openChat(c) {
   hasMore=(messageResult.data||[]).length===40;
   sb.rpc('wasl_mark_conversation_read',{p_conversation:id}).then(()=>{},()=>{});
   const neededProfiles=[...M.map(m=>m.sender_id),...(memberResult.data||[]).map(x=>x.user_id)];
-  await Promise.all([
-    ensureProfiles(neededProfiles),
+  // اعرض الرسائل فور تجهيز بيانات أصحابها؛ لا تنتظر القراءات والتفاعلات والمثبتات.
+  await ensureProfiles(neededProfiles);
+  if (cur?.id !== id) return;
+  paint(false);
+  // حمّل التفاصيل الثانوية بالخلفية حتى لا تؤخر فتح المحادثة.
+  Promise.allSettled([
     loadReads(M),
     loadMessageReactions(M),
     loadPinnedMessages(id)
-  ]);
-  if (cur?.id !== id) return; paint(false);
+  ]).then(() => {
+    if (cur?.id === id) paint(true);
+  });
   typingPoll = setInterval(refreshChatPresence, 4000); refreshChatPresence();
 }
 async function loadReads(list) {
