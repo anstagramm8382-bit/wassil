@@ -27,8 +27,8 @@ jobs:
           failed = False
           for html in sorted(Path('.').glob('*.html')):
               source = html.read_text(encoding='utf-8')
-              symbols = set(re.findall(r'<symbol\\s+id=["\\']i-([^"\\']+)["\\']', source, re.I))
-              calls = set(re.findall(r'\\bic\\(\\s*["\\']([^"\\']+)["\\']', source))
+              symbols = set(re.findall(r'<symbol\s+id=["\']i-([^"\']+)["\']', source, re.I))
+              calls = set(re.findall(r'\bic\(\s*["\']([^"\']+)["\']', source))
               missing = sorted(calls - symbols)
               if missing:
                   failed = True
