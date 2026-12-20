@@ -1427,7 +1427,8 @@ function syncReadTicks() {
   document.querySelectorAll('[data-rid]').forEach(n => {
     const rd = !!readCounts.get(n.dataset.rid);
     n.classList.toggle('rd', rd);
-    n.replaceChildren(ic(rd ? 'checks' : 'check', 'tick'));
+    const use = n.querySelector('use');
+    if (use) use.setAttribute('href', '#i-' + (rd ? 'checks' : 'check'));
   });
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(loadChats, 420); }
