@@ -3969,7 +3969,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.0';
+const WASL_APP_VERSION = '2.12.1';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4323,7 +4323,22 @@ function postNode(po, onDeleted) {
   } }]));
   hd.append(avatar(prof, 46), who, del); d.append(hd);
   if (po.body) d.append(el('p', '', po.body));
-  if (po.media_path) { const im = el('img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = pub('wasl-covers', po.media_path); im.onclick = () => viewMedia(im.src, 'image'); d.append(im); }
+  if (po.media_path) {
+    if (/\\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd=el('video','wf-img wf-video'); vd.src=pub('wasl-covers',po.media_path); vd.controls=true; vd.playsInline=true; vd.preload='metadata'; d.append(vd); }
+    else { const im = el('img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = pub('wasl-covers', po.media_path); im.onclick = () => viewMedia(im.src, 'image'); d.append(im); }
+  }
+  const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
+  if (SOCIAL_OK) {
+    const ft=el('div','wf-foot'), lk=el('button','wf-act wf-like'+(st.liked?' on':'')); lk.type='button'; lk.setAttribute('aria-label','إعجاب');
+    const lc=el('span','',String(st.likes)); lk.append(ic('heart'),lc);
+    lk.onclick=async()=>{const was=st.liked;st.liked=!was;st.likes=Math.max(0,st.likes+(was?-1:1));lk.classList.toggle('on',st.liked);lc.textContent=String(st.likes);SOCIAL.set(po.id,st);
+      const {error}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id});
+      if(error&&error.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));lk.classList.toggle('on',st.liked);lc.textContent=String(st.likes);toast(fe(error),'err');}
+    };
+    const cm=el('button','wf-act');cm.type='button';cm.setAttribute('aria-label','تعليقات');const cc=el('span','',String(st.comments));cm.append(ic('message-circle'),cc);
+    cm.onclick=()=>openPostComments(po,prof,n=>{st.comments=n;cc.textContent=String(n);SOCIAL.set(po.id,st);});
+    ft.append(lk,cm);d.append(ft);
+  }
   return d;
 }
 async function renderPostsPane(pane) {
@@ -4335,6 +4350,7 @@ async function renderPostsPane(pane) {
     list.replaceChildren();
     if (error) { list.append(el('div', 'pfx-empty', POSTS_OK ? fe(error) : 'المنشورات غير مفعّلة بعد على هذا الخادم.')); compose.classList.toggle('hide', !POSTS_OK); return; }
     if (!data.length) { list.append(el('div', 'pfx-empty', 'لا توجد منشورات بعد. شارك أول منشور لك!')); return; }
+    await loadSocial(data.map(po=>po.id));
     data.forEach(po => list.append(postNode(po, refresh)));
   };
   const compose = el('div', 'pfx-compose' + (POSTS_OK ? '' : ' hide'));
