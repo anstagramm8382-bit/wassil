@@ -15,13 +15,13 @@ html[data-wtheme="wasl"] body,html[data-wtheme="wasl"] #app{background:#0a0722}
 html[data-wtheme="wasl"] #side{background:var(--d-skyline) bottom center/100% auto no-repeat,radial-gradient(520px 380px at 80% 2%,#7c3aed40,transparent 66%),radial-gradient(540px 420px at 2% 98%,#5b2fd633,transparent 66%),linear-gradient(180deg,#130b36,#0a0722)!important}
 
 /* ───────── الشريط العلوي ───────── */
-#app #side .topbar{background:transparent!important;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(12px + var(--safe-t)) 16px 6px;gap:8px;position:relative;z-index:3}
+#app #side .topbar{background:transparent!important;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(4px + var(--safe-t)) 16px 4px;gap:8px;position:relative;z-index:3}
 #app #side .topbar .ibtn{width:44px;height:44px;color:var(--tx)}
 #app #side .topbar .ibtn .ic{width:27px;height:27px}
 #app #side .topbar #crownBtn{color:var(--vio);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--pri) 80%,transparent))}
 #app #side .topbar #crownBtn .ic{fill:color-mix(in srgb,var(--pri) 45%,transparent)}
 #app #side .brand{gap:10px;font-size:30px;font-weight:800;line-height:1.05;letter-spacing:0}
-#app #side .brand img{width:50px;height:50px;border-radius:0;background:none;object-fit:contain;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--pri) 70%,transparent))}
+#app #side .brand img{width:44px;height:44px;border-radius:0;background:none;object-fit:contain;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--pri) 70%,transparent))}
 #app #side .brand small{font-size:15px;letter-spacing:8px;color:var(--tx);opacity:.9;margin-top:2px;font-weight:600;padding-inline-start:4px}
 #app #side .brand>div{text-align:start}
 #app #side .searchbar{background:transparent!important;border:0;padding:4px 16px 8px}
