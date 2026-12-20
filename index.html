@@ -1851,6 +1851,7 @@ function notifSettings() {
       if (!pushSupported) { i.checked = false; return; }
       const ok = i.checked ? await enableWASLPush() : await disableWASLPush();
       if (!ok) i.checked = !i.checked;
+      testBtn.disabled = !ok || !i.checked;
     });
     const testInfo = el('p', 'mut', 'أرسل إشعاراً تجريبياً إلى هذا الجهاز للتأكد من وصول إشعارات وَصْل خارج التطبيق.');
     testInfo.style.margin = '10px 0 6px';
