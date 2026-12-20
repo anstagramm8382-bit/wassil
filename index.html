@@ -21,7 +21,10 @@
     if(e && e.target && e.target.tagName==='SCRIPT'){
       setTimeout(function(){reveal('تعذّر تحميل أحد ملفات وَصْل. أعد تحميل الصفحة وتحقق من الاتصال.');},0);
     } else if(e && e.message){
-      setTimeout(function(){reveal('حدث خطأ أثناء تشغيل وَصْل: '+String(e.message).slice(0,140));},0);
+      var detail=String(e.message).slice(0,140);
+      if(e.filename) detail+=' — '+String(e.filename).split('/').pop();
+      if(e.lineno) detail+=' — السطر '+e.lineno+(e.colno?':'+e.colno:'');
+      setTimeout(function(){reveal('حدث خطأ أثناء تشغيل وَصْل: '+detail);},0);
     }
   },true);
   window.addEventListener('unhandledrejection',function(){
