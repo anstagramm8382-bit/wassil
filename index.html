@@ -1044,18 +1044,21 @@ function waslWithTimeout(task, ms, message) {
   });
 }
 async function boot() {
-  const { data: { session } } = await waslWithTimeout(
+  const { data: { session }, error: sessionError } = await waslWithTimeout(
     sb.auth.getSession(), 15000,
     'تأخر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مجدداً.'
   );
+  if (sessionError) throw sessionError;
   if (!session) return false;
   me = session.user;
-  const { data: p } = await waslWithTimeout(
+  const { data: p, error: profileError } = await waslWithTimeout(
     sb.from('wasl_profiles').select('*').eq('id', me.id).single(),
     15000,
     'تأخر تحميل ملف الحساب. تحقق من الإنترنت وحاول مجدداً.'
   );
-  if (!p) { await sb.auth.signOut({ scope: 'local' }); $('err').textContent = 'لا يوجد حساب وَصْل لهذا المستخدم'; return false; }
+  // لا تسجّل خروج المستخدم بسبب خطأ شبكة أو استعلام مؤقت؛ احتفظ بالجلسة وأظهر رسالة قابلة لإعادة المحاولة.
+  if (profileError) throw profileError;
+  if (!p) throw new Error('تعذّر العثور على ملف الحساب حالياً. جلسة الدخول محفوظة؛ أعد تحميل الصفحة وحاول مجدداً.');
   prof = p; installWASLErrorTelemetry(); nload(); WASLTheme.applyForUser(me.id, false); PP.set(me.id, { id: me.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified, friend_id: p.friend_id });
   $('splash').classList.add('hide'); $('auth').classList.add('hide'); $('app').classList.remove('hide'); applyHomeBackground(); setNav('feed');
   // لا نؤخر فتح التطبيق بانتظار صلاحية الإيصالات؛ تُحمّل في الخلفية.
