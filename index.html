@@ -1970,8 +1970,24 @@ function openPostComments(po, owner, onCount) {
 }
 function renderFeedStories() { const h = $('feedStories'); if (!h || !me) return; h.replaceChildren(); try { renderStoryStrip('feedStories'); } catch (_) {} }
 function openFeedUser(u) { if (u && u.id && u.id !== me.id) userCard(u); else if (u && u.id === me.id) setNav('prof'); }
+function sharePostToChats(po,u,isVideo=false) {
+  const base=location.origin+location.pathname;
+  const postUrl=base+'?openPost='+encodeURIComponent(po.id);
+  const handle='@'+(u?.friend_id||u?.username||'user');
+  const shareText=['📎 مشاركة '+(isVideo?'ريلز':'منشور')+' على وَصْل','من: '+dispName(u)+' ('+handle+')',po.body||'','افتح داخل وَصْل: '+postUrl].filter(Boolean).join('\n');
+  const available=[...chats.values()].filter(c=>c&&c.id&&!c.pref?.archived).sort((a,b)=>ctime(b)-ctime(a));
+  modal((sh,close)=>{
+    sh.append(el('h3','','إرسال إلى محادثة'),el('p','mut','اختر محادثة موجودة داخل وَصْل. لن يتم فتح تطبيق خارجي.'));
+    const search=el('input');search.type='search';search.placeholder='ابحث عن محادثة…';search.style.marginBottom='10px';sh.append(search);
+    const list=el('div');list.style.maxHeight='52vh';list.style.overflowY='auto';sh.append(list);
+    const paint=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const matches=available.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.op?.username||'').toLowerCase().includes(q));if(!matches.length){list.append(el('div','empty',available.length?'ماكو محادثة تطابق البحث.':'ما عندك محادثات موجودة حتى ترسل إليها.'));return;}
+      matches.forEach(c=>{const row=el('button','item');row.type='button';row.style.width='100%';row.style.textAlign='start';row.append(c.is_group?groupAvatar(c.conv,42):avatar(c.op||{name:c.name},42));const mid=el('div','mid');mid.append(el('b','',c.name||'محادثة'),el('div','pv',c.is_group?'مجموعة':'محادثة خاصة'));row.append(mid);row.onclick=async()=>{row.disabled=true;try{const {data:message,error}=await sb.from('wasl_messages').insert({conversation_id:c.id,sender_id:me.id,body:shareText}).select().single();if(error)throw error;close();toast('تمت مشاركة المنشور داخل المحادثة','ok');sendWASLMessagePush(message);loadChats();}catch(e){row.disabled=false;toast(fe(e),'err');}};list.append(row);});
+    };
+    search.addEventListener('input',paint);paint();const cancel=el('button','btn sec','إلغاء');cancel.type='button';cancel.style.marginTop='12px';cancel.onclick=close;sh.append(cancel);
+  });
+}
 function feedPostNode(po, u, refresh) {
-  const d = el('article', 'wf-post'), hd = el('div', 'wf-post-h');
+  const d = el('article', 'wf-post'), hd = el('div', 'wf-post-h'); d.dataset.postId=po.id;
   const av = avatar(u, 46); av.style.cursor = 'pointer'; av.onclick = () => openFeedUser(u);
   const who = el('div', 'who'), top = el('div', 'wf-top'), b = el('b', '', dispName(u)); if (u.is_verified) b.append(el('i', 'vb'));
   top.append(b); if (isStaffId(u.id)) top.append(adminBadge());
@@ -2006,10 +2022,7 @@ function feedPostNode(po, u, refresh) {
     ft.append(lk, cm);
   }
   const sh = el('button', 'wf-act'); sh.type = 'button'; sh.setAttribute('aria-label', 'مشاركة'); sh.append(ic('share-2'), el('span', '', 'مشاركة'));
-  sh.onclick = async () => {
-    const url = waslProfileLink(u), text = (po.body || '').slice(0, 140);
-    try { if (navigator.share) await navigator.share({ title: 'وَصْل', text, url }); else { await navigator.clipboard.writeText(url); toast('تم نسخ الرابط', 'ok'); } } catch (_) {}
-  };
+  sh.onclick = () => sharePostToChats(po,u,!!(po.media_path&&/\.(mp4|webm|mov)$/i.test(po.media_path)));
   ft.append(sh); d.append(ft); return d;
 }
 function openFeedComposer(refresh) {
@@ -2132,7 +2145,7 @@ async function renderReels() {
     like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');}else if(!was&&po.author_id!==me.id){try{await waslPushInvoke({action:'send-post-like',post_id:po.id});}catch(e){console.warn('WASL reel-like notification:',e?.message||e);}} };
     media.addEventListener('dblclick', event => { event.preventDefault(); if (!st.liked) like.click(); const heart=el('div','reel-double-heart','♥'); heart.style.cssText='position:absolute;z-index:9;left:50%;top:45%;transform:translate(-50%,-50%);font-size:92px;color:#ff3158;text-shadow:0 4px 26px #000a;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; card.append(heart); setTimeout(()=>heart.remove(),800); });
     const comments = el('button','reel-action'); comments.type='button'; comments.append(ic('message-circle'),el('span','',String(st.comments))); comments.onclick=()=>openPostComments(po,u,n=>{st.comments=n;comments.lastChild.textContent=String(n);SOCIAL.set(po.id,st);});
-    const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:isVideo?'ريلز وَصْل':'صورة على وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
+    const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=()=>sharePostToChats(po,u,isVideo);
     actions.append(like,comments,share); if(isVideo){const soundControl=card.querySelector('.reel-sound-toggle');if(soundControl)actions.append(soundControl);}
     if(po.author_id===me.id){const more=el('button','reel-action');more.type='button';more.append(ic('more-horizontal'),el('span','','المزيد'));more.onclick=()=>menu(isVideo?'الريلز':'الصورة',[{icon:'trash',label:isVideo?'حذف الريلز':'حذف الصورة',fn:async()=>{const ok=await ask({title:isVideo?'حذف الريلز؟':'حذف الصورة؟',ok:'حذف',danger:true});if(!ok)return;const {error:de}=await sb.from('wasl_posts').delete().eq('id',po.id);if(de)return toast(fe(de),'err');await sb.storage.from('wasl-covers').remove([po.media_path]).catch(()=>{});toast('تم حذف الوسائط','ok');renderReels();}}]);actions.append(more);}
     card.append(actions); list.append(card);
@@ -2393,11 +2406,12 @@ async function openWASLSharedProfile() {
   } catch (e) { console.warn('WASL shared profile failed:', e?.message || e); }
 }
 async function openWASLFromPush() {
-  const params = new URLSearchParams(location.search), cid = params.get('openChat'), contacts = params.get('openContacts'), callId = params.get('openCall');
+  const params = new URLSearchParams(location.search), cid = params.get('openChat'), contacts = params.get('openContacts'), callId = params.get('openCall'), postId = params.get('openPost');
   const sharedU = (params.get('u') || '').replace(/^@/, '');
   if (sharedU && /^[A-Za-z0-9._-]{1,32}$/.test(sharedU)) { history.replaceState({}, '', location.pathname); try { sessionStorage.setItem('wasl_open_profile', sharedU); } catch (_) {} }
   openWASLSharedProfile();
-  if (!cid && !contacts && !callId) return;
+  if(postId && /^[0-9a-f-]{20,}$/i.test(postId)){history.replaceState({},'',location.pathname);let postTries=0;const postTimer=setInterval(()=>{postTries++;if(!me)return;if(nav!=='feed')setNav('feed');const target=document.querySelector('[data-post-id="'+postId+'"]');if(target){clearInterval(postTimer);target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='2px solid var(--pri)';setTimeout(()=>target.style.outline='',2200);}else if(postTries===35){clearInterval(postTimer);toast('المنشور غير متاح حالياً أو لم يعد ظاهراً في الصفحة','err');}},300);return;}
+   if (!cid && !contacts && !callId) return;
   let tries = 0;
   const timer = setInterval(async () => {
     tries++;
@@ -2505,7 +2519,7 @@ async function renderContacts() {
   const box=el('div'); box.style.padding='4px 12px 24px'; p.append(box); box.append(el('div','empty','جارٍ تحميل جهات الاتصال…'));
   const {data,error}=await sb.from('wasl_contacts').select('owner_id,contact_id,status,created_at').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`).order('created_at',{ascending:false});
   if(error){box.replaceChildren(el('div','empty',fe(error)));return;}
-  const rows=data||[], ids=[...new Set(rows.map(r=>r.owner_id===me.id?r.contact_id:r.owner_id))];
+  const rows=(data||[]).filter(r=>r.owner_id===me.id||r.contact_id===me.id), ids=[...new Set(rows.map(r=>r.owner_id===me.id?r.contact_id:r.owner_id))];
   const {data:profiles, error:pe}=ids.length?await sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,is_verified,bio').in('id',ids):{data:[],error:null};
   if(pe){box.replaceChildren(el('div','empty',fe(pe)));return;}
   const pm=new Map((profiles||[]).map(x=>[x.id,x])); box.replaceChildren();
@@ -4143,7 +4157,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.13.6';
+const WASL_APP_VERSION = '2.13.7';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
