@@ -268,3 +268,27 @@ button.pfx-stat:active{transform:scale(.97)}
 #app #side #p-chats .item .pv,#app #side #p-groups .item .pv{font-size:13px;line-height:1.35}
 #app #side #p-chats .item .pill,#app #side #p-groups .item .pill{min-width:21px;height:21px;padding:0 5px;font-size:11px;border-width:1px;box-shadow:0 0 7px #8b5cf644}
 @media(max-width:420px){#app #side #p-chats .item,#app #side #p-groups .item{padding:7px 11px;min-height:64px}#app #side #p-chats .item .av,#app #side #p-groups .item .av{width:46px!important;height:46px!important}}
+
+
+/* WASL 2.1.1 — make the profile name and bio panel clearly visible */
+#app #side #p-prof .pfx-identity-glow{
+  position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(115deg,#142e55 0%,#34205f 48%,#12495a 100%)!important;
+  border:1px solid rgba(151,180,255,.48)!important;
+  border-radius:24px;
+  box-shadow:0 12px 34px rgba(20,35,90,.34),0 0 24px rgba(103,80,220,.2),inset 0 1px 0 rgba(255,255,255,.15)!important;
+}
+#app #side #p-prof .pfx-identity-glow:before{
+  content:"";position:absolute;z-index:0;inset:-100% -45%;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 18%,rgba(77,190,255,.58) 27%,transparent 39%,rgba(190,91,255,.62) 55%,transparent 69%,rgba(56,225,203,.48) 83%,transparent 94%);
+  filter:blur(25px);opacity:.72;animation:waslIdentityDrift 12s linear infinite;
+}
+#app #side #p-prof .pfx-identity-glow:after{
+  content:"";position:absolute;z-index:0;inset:1px;border-radius:23px;pointer-events:none;
+  background:linear-gradient(120deg,rgba(27,91,145,.32),rgba(108,48,153,.3),rgba(14,130,139,.24));
+}
+#app #side #p-prof .pfx-identity-glow>*{position:relative;z-index:1}
+#app #side #p-prof .pfx-identity-glow .pfx-name{color:#fff!important;text-shadow:0 0 18px rgba(117,190,255,.52)}
+#app #side #p-prof .pfx-identity-glow .pfx-handle{color:#d9e9ff!important}
+#app #side #p-prof .pfx-identity-glow .pfx-bio{color:#f2eaff!important}
+@media(prefers-reduced-motion:reduce){#app #side #p-prof .pfx-identity-glow:before{animation:none}}
