@@ -3428,7 +3428,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.1.2';;
+const WASL_APP_VERSION = '2.1.3';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4184,6 +4184,63 @@ $('forgotpw').onclick = openPasswordReset;
 #app #side #p-prof .pf-card,#app #side #p-prof .pf-list,
 #app .public-profile-sheet .pcard{border-radius:16px!important}
 #app #side #p-prof .pf-card,#app #side #p-prof .pf-list{padding:12px!important}
+</style>
+
+
+<style id="wasl-compact-213">
+/* Exact verified-account card: compact, not the small name badge */
+#app #side #p-prof .pfx-ver{
+  min-height:0!important;height:auto!important;
+  margin:7px 12px 3px!important;
+  width:calc(100% - 24px)!important;
+  padding:7px 11px!important;gap:9px!important;
+  border-radius:14px!important;border-width:1px!important;
+  box-shadow:0 0 10px #5b7cff33,inset 0 0 10px #5b7cff22!important;
+}
+#app #side #p-prof .pfx-ver .shield,
+#app #side #p-prof .pfx-ver .shield .ic{
+  width:27px!important;height:27px!important;
+}
+#app #side #p-prof .pfx-ver b{font-size:14px!important;line-height:1.2!important}
+#app #side #p-prof .pfx-ver small{font-size:10.5px!important;line-height:1.25!important}
+#app #side #p-prof .pfx-ver .shield{filter:drop-shadow(0 0 4px #fbbf2466)!important}
+/* Smaller conversation rows across chats and groups */
+#app #side #p-chats .item,
+#app #side #p-groups .item{
+  min-height:47px!important;padding:3px 8px!important;gap:7px!important;
+}
+#app #side #p-chats .item .av,
+#app #side #p-groups .item .av{
+  width:36px!important;height:36px!important;min-width:36px!important;
+  font-size:14px!important;
+}
+#app #side #p-chats .item .av .dot,
+#app #side #p-groups .item .av .dot{width:9px!important;height:9px!important}
+#app #side #p-chats .item .mid,
+#app #side #p-groups .item .mid{gap:0!important}
+#app #side #p-chats .item .row1,
+#app #side #p-groups .item .row1{min-height:16px!important;gap:4px!important}
+#app #side #p-chats .item .row2,
+#app #side #p-groups .item .row2{min-height:15px!important;gap:4px!important}
+#app #side #p-chats .item .nm,
+#app #side #p-groups .item .nm{font-size:12.5px!important;line-height:1.15!important;gap:3px!important}
+#app #side #p-chats .item .nm .vb,
+#app #side #p-groups .item .nm .vb{width:12px!important;height:12px!important}
+#app #side #p-chats .item .tm,
+#app #side #p-groups .item .tm{font-size:9px!important;line-height:1.1!important}
+#app #side #p-chats .item .pv,
+#app #side #p-groups .item .pv{font-size:10.5px!important;line-height:1.15!important}
+#app #side #p-chats .item .pill,
+#app #side #p-groups .item .pill{min-width:15px!important;height:15px!important;padding:0 3px!important;font-size:8px!important}
+#app #side #p-chats .item .fold-btn,
+#app #side #p-groups .item .fold-btn{width:21px!important;height:21px!important;min-width:21px!important}
+#app #side #p-chats .item:after,
+#app #side #p-groups .item:after{inset-inline-start:53px!important}
+@media(max-width:420px){
+ #app #side #p-chats .item,#app #side #p-groups .item{min-height:45px!important;padding:3px 7px!important}
+ #app #side #p-chats .item .av,#app #side #p-groups .item .av{width:35px!important;height:35px!important;min-width:35px!important}
+ #app #side #p-prof .pfx-ver{margin:6px 10px 2px!important;width:calc(100% - 20px)!important;padding:6px 9px!important}
+}
 </style>
 
 </body>
