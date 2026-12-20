@@ -507,7 +507,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
     <nav class="bnav" id="bnav">
       <button class="on" data-n="home"><svg class="ic"><use href="#i-home"/></svg>الرئيسية<span class="pill hide" id="unreadTotal"></span></button>
       <button data-n="notif"><svg class="ic"><use href="#i-bell"/></svg>الإشعارات<span class="pill hide" id="notifPill"></span></button>
-      <button data-n="new" class="nb-new"><span class="nb-circle"><svg class="ic"><use href="#i-msg-dots"/></svg></span>محادثة جديدة</button>
+      <button data-n="new" class="nb-new"><span class="nb-circle"><svg class="ic"><use href="#i-msg-dots"/></svg></span>جديد</button>
       <button data-n="groups"><svg class="ic"><use href="#i-users"/></svg>المجموعات</button>
       <button data-n="more"><svg class="ic"><use href="#i-dots-h"/></svg>المزيد</button>
     </nav>
@@ -1590,7 +1590,10 @@ function setHomeView(v) {
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => setHomeView(b.dataset.t));
 function setNav(n) {
   if (typeof WASLTheme !== 'undefined' && n !== 'prof') WASLTheme.cancelPreview();
-  nav = n; syncBnav();
+  nav = n;
+  // عند فتح مركز الإشعارات تُحسب العناصر المعروضة كمقروءة، ولا تعود تلاحق المستخدم عند كل دخول.
+  if (n === 'notif' && NOTIF.some(x => !x.read)) { NOTIF.forEach(x => { x.read = true; }); try { localStorage.setItem(nkey('notif'), JSON.stringify(NOTIF.slice(0, 80))); } catch (_) {} renderPills(); }
+  syncBnav();
   $('p-notif').classList.toggle('hide', n !== 'notif'); $('p-prof').classList.toggle('hide', n !== 'prof'); $('p-contacts').classList.toggle('hide', n !== 'contacts');
   $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('selectChatsBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home'); $('side').classList.toggle('prof-mode', n === 'prof');
   if(n!=='home' && chatSelectMode)setChatSelectMode(false);
@@ -1670,7 +1673,7 @@ async function syncFollowNotifs() {
     for (const row of missing) {
       const person = PP.get(row.follower_id);
       const who = person ? dispName(person) : 'مستخدم جديد';
-      NOTIF.push({ id: 'follow-' + row.follower_id + '-' + row.created_at, type: 'sys', tone: 'ok', title: who + ' بدأ بمتابعتك', body: 'صار هذا الحساب من متابعيك على وَصْل.', ts: Date.parse(row.created_at) || Date.now(), read: false });
+      NOTIF.push({ id: 'follow-' + row.follower_id + '-' + row.created_at, type: 'sys', tone: 'ok', title: who + ' بدأ بمتابعتك', body: 'صار هذا الحساب من متابعيك على وَصْل.', ts: Date.parse(row.created_at) || Date.now(), read: true });
     }
     NOTIF.sort((a, b) => b.ts - a.ts);
     NOTIF = NOTIF.slice(0, 80);
