@@ -55,6 +55,7 @@
 .wf-compose-choice .ic{width:19px;height:19px;color:var(--ok)}
 @keyframes wf-heart-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}70%{opacity:1;transform:translate(-50%,-50%) scale(.94)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
 @media(max-width:380px){.wf-compose-choice{padding:9px 10px;gap:5px}.wf-compose-plus-btn{width:39px;height:39px}}
+.reel-fast-hint{position:absolute;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);padding:10px 18px;border-radius:24px;background:#080812c9;border:1px solid #ffffff80;color:#fff;font-weight:900;font-size:24px;pointer-events:none;box-shadow:0 6px 22px #0008}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./logo.svg"><link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -548,10 +549,18 @@ html[data-wtheme="wasl"] #chat{background:radial-gradient(520px 380px at 78% 4%,
 #welcome .wl-logo,.auth-mark{width:auto!important;max-width:150px;height:64px!important;border-radius:0!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 0 14px #8b5cf6aa)}
 
 .wf-act.wf-like.on{color:#ff5c8a}.wf-act.wf-like.on .ic{fill:#ff5c8a;stroke:#ff5c8a}
-.wf-comments{max-height:46vh;overflow:auto;margin:6px 0 10px}
-.wf-cm{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid #ffffff10}.wf-cm-reply{margin-inline-start:42px;padding-top:5px;border-bottom:0;border-inline-start:2px solid var(--pri);padding-inline-start:10px}
-.wf-cm .who{flex:1;min-width:0}.wf-cm .who p{margin:3px 0 0;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}.wf-cm small{color:var(--mut);margin-inline-start:8px;font-size:11.5px}
-.wf-cm-in{display:flex;gap:8px;align-items:flex-end;margin-bottom:8px}.wf-cm-in textarea{flex:1;min-width:0;resize:none;border-radius:14px}.wf-cm-in .btn{width:auto;padding:10px 18px;min-height:0}
+.wf-comments-sheet{display:flex;flex-direction:column;gap:8px;max-height:86dvh!important;padding:10px 16px calc(12px + var(--safe-b))!important;border-radius:22px 22px 0 0!important;overflow:hidden!important}
+.wf-cm-grab{width:42px;height:4px;border-radius:9px;background:var(--mut);opacity:.65;margin:0 auto 2px;flex:none}
+.wf-cm-head{display:flex;align-items:center;justify-content:center;position:relative;padding:5px 0 12px;border-bottom:1px solid var(--line);flex:none}.wf-cm-head b{font-size:16px;font-weight:800}.wf-cm-head small{position:absolute;inset-inline-end:0}
+.wf-comments{flex:1;min-height:100px;max-height:none;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 1px}
+.wf-cm{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-bottom:1px solid #ffffff10;min-width:0}.wf-cm-reply{margin-inline-start:34px;padding-top:8px;border-bottom:0;border-inline-start:2px solid var(--pri);padding-inline-start:10px}
+.wf-cm .who{flex:1;min-width:0;overflow:visible}.wf-cm-name{display:block!important;max-width:100%;font-size:13.5px;line-height:1.45;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:break-word}.wf-cm-body{margin:3px 0 0;line-height:1.65;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px}
+.wf-cm-meta{display:flex;align-items:center;gap:12px;margin-top:5px}.wf-cm-meta small{color:var(--mut);font-size:11px;margin:0}.wf-cm-reply-btn{border:0;background:transparent;color:var(--mut);font:inherit;font-size:11px;font-weight:700;padding:0}
+.wf-cm-like{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:28px;border:0;background:transparent;color:var(--mut);font-size:10px;padding:4px 0;flex:none}.wf-cm-like .ic{width:17px;height:17px}.wf-cm-like.on{color:#ff3158}.wf-cm-like.on .ic{fill:#ff3158;stroke:#ff3158}
+.wf-cm-quick{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 0 2px;border-top:1px solid var(--line);flex:none}.wf-cm-quick button{border:0;background:transparent;font-size:22px;padding:4px;line-height:1}
+.wf-cm-in{display:flex;gap:8px;align-items:flex-end;margin:0;flex:none}.wf-cm-in textarea{flex:1;min-width:0;resize:none;border-radius:22px;max-height:96px}.wf-cm-in .btn{width:auto;padding:10px 18px;min-height:0}
+.wf-top b,.reel-owner .nm .t{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+.reel-owner .nm{min-width:0;max-width:calc(100% - 46px);height:auto;overflow:visible;flex-wrap:wrap}.reel-owner .nm .t{display:inline;max-width:none!important}
 </style>
 </head>
 <body>
@@ -1924,7 +1933,9 @@ async function loadSocial(ids) {
 }
 function openPostComments(po, owner, onCount) {
   modal((sh, close) => {
-    sh.append(el('h3', '', 'التعليقات'));
+    sh.classList.add('wf-comments-sheet');
+    const grab=el('div','wf-cm-grab');sh.append(grab);
+    const title=el('div','wf-cm-head');title.append(el('b','','التعليقات'));title.append(el('small','mut','الأحدث'));sh.append(title);
     const list = el('div', 'wf-comments'), err = el('div', 'mut'); sh.append(list, err);
     let replyTarget = null, commentRows = [];
     const load = async () => {
@@ -1932,6 +1943,8 @@ function openPostComments(po, owner, onCount) {
       const { data, error } = await sb.from('wasl_post_comments').select('id,author_id,body,created_at,parent_comment_id').eq('post_id', po.id).order('created_at', { ascending: true }).limit(300);
       list.replaceChildren(); if (error) { list.append(el('div', 'mut', fe(error))); return; }
       commentRows = data || []; onCount(commentRows.length);
+      const commentLikes=new Map();
+      if(commentRows.length){const {data:likes,error:likesError}=await sb.from('wasl_post_comment_likes').select('comment_id,user_id').in('comment_id',commentRows.map(x=>x.id));if(likesError)console.warn('WASL comment likes:',likesError.message);(likes||[]).forEach(x=>{const st=commentLikes.get(x.comment_id)||{count:0,liked:false};st.count++;if(x.user_id===me.id)st.liked=true;commentLikes.set(x.comment_id,st);});}
       const miss = [...new Set(commentRows.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
       if (miss.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', miss); (ps || []).forEach(x => PP.set(x.id, x)); }
       if (!commentRows.length) list.append(el('div', 'mut', 'لا توجد تعليقات بعد. كن أول من يعلّق.'));
@@ -1939,10 +1952,15 @@ function openPostComments(po, owner, onCount) {
       commentRows.forEach(x => { const k=x.parent_comment_id||'root'; if(!byParent.has(k))byParent.set(k,[]); byParent.get(k).push(x); });
       const renderOne = (r, isReply=false) => {
         const u = r.author_id === me.id ? prof : (PP.get(r.author_id) || { username: 'user' });
-        const d = el('div', 'wf-cm'+(isReply?' wf-cm-reply':'')), who = el('div', 'who'), b = el('b', '', dispName(u));
-        who.append(b, el('small', '', postTime(r.created_at)), el('p', '', r.body));
-        d.append(avatar(u, 36), who);
-        if (!isReply) d.append(ibtn('reply', 'الرد على التعليق', () => { replyTarget=r; ta.placeholder='الرد على '+dispName(u)+'…'; ta.focus(); cancelReply.classList.remove('hide'); }));
+        const d = el('div', 'wf-cm'+(isReply?' wf-cm-reply':'')), who = el('div', 'who'), b = el('b', 'wf-cm-name', dispName(u));
+        b.title=dispName(u);who.append(b, el('p', 'wf-cm-body', r.body));
+        const meta=el('div','wf-cm-meta');meta.append(el('small','',postTime(r.created_at)));
+        if(!isReply){const reply=el('button','wf-cm-reply-btn','رد');reply.type='button';reply.onclick=()=>{replyTarget=r;ta.placeholder='الرد على '+dispName(u)+'…';ta.focus();cancelReply.classList.remove('hide');};meta.append(reply);}
+        who.append(meta);d.append(avatar(u,40),who);
+        const state=commentLikes.get(r.id)||{count:0,liked:false};
+        const heart=el('button','wf-cm-like'+(state.liked?' on':''));heart.type='button';heart.setAttribute('aria-label',state.liked?'إلغاء الإعجاب':'إعجاب بالتعليق');heart.append(ic('heart'),el('span','',String(state.count)));
+        heart.onclick=async()=>{const was=state.liked;state.liked=!was;state.count=Math.max(0,state.count+(was?-1:1));heart.classList.toggle('on',state.liked);heart.lastChild.textContent=String(state.count);heart.disabled=true;const result=was?await sb.from('wasl_post_comment_likes').delete().eq('comment_id',r.id).eq('user_id',me.id):await sb.from('wasl_post_comment_likes').insert({comment_id:r.id});heart.disabled=false;if(result.error&&result.error.code!=='23505'){state.liked=was;state.count=Math.max(0,state.count+(was?1:-1));heart.classList.toggle('on',state.liked);heart.lastChild.textContent=String(state.count);toast(fe(result.error),'err');}};
+        d.append(heart);
         if (r.author_id === me.id || po.author_id === me.id) d.append(ibtn('trash', 'حذف التعليق', async () => {
           const { error: e2 } = await sb.from('wasl_post_comments').delete().eq('id', r.id); if (e2) return toast(fe(e2), 'err'); if(replyTarget?.id===r.id) resetReply(); load();
         }));
@@ -1964,7 +1982,8 @@ function openPostComments(po, owner, onCount) {
       const { error } = await sb.from('wasl_post_comments').insert(payload);
       go.disabled = false; if (error) { err.textContent = fe(error); return; } err.textContent = ''; ta.value = ''; resetReply(); load();
     };
-    row.append(ta, cancelReply, go); sh.append(row, (() => { const x = el('button', 'btn sec', 'إغلاق'); x.type = 'button'; x.onclick = close; return x; })());
+    const quick=el('div','wf-cm-quick');['❤️','🙌','🔥','👏','😢','😍','😮','😂'].forEach(emoji=>{const q=el('button','',emoji);q.type='button';q.onclick=()=>{ta.value+=(ta.value?' ':'')+emoji;ta.focus();};quick.append(q);});
+    row.append(ta, cancelReply, go);sh.append(quick,row);
     load();
   });
 }
@@ -2122,7 +2141,12 @@ async function renderReels() {
       media.dataset.src = mediaUrl; media.playsInline = true; media.setAttribute('playsinline',''); media.setAttribute('webkit-playsinline',''); media.loop = true; media.muted = !REELS_SOUND_ENABLED; media.preload = 'metadata';
       media.setAttribute('aria-label','اضغط لتشغيل أو كتم الصوت');
       const audioHint=el('div','reel-audio-hint'); audioHint.append(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));
-      media.onclick = () => { if(media.paused) media.play().catch(()=>{}); else media.pause(); };
+      media._waslLongPress=false;media._waslHoldTimer=0;media._waslFastHint=null;
+       media.onclick = () => { if(media._waslLongPress){media._waslLongPress=false;return;} if(media.paused) media.play().catch(()=>{}); else media.pause(); };
+       const stopFast=()=>{clearTimeout(media._waslHoldTimer);if(media.playbackRate===2)media.playbackRate=1;if(media._waslFastHint){media._waslFastHint.remove();media._waslFastHint=null;}};
+       media.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;clearTimeout(media._waslHoldTimer);media._waslHoldTimer=setTimeout(()=>{if(!media.isConnected)return;media._waslLongPress=true;media.playbackRate=2;const fast=el('div','reel-fast-hint','2x');media._waslFastHint=fast;card.append(fast);},180);});
+       ['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>media.addEventListener(ev,stopFast));
+       media.addEventListener('contextmenu',e=>e.preventDefault());
       const hint = el('div','reel-play-hint'); hint.append(ic('play'));
       const soundBtn=el('button','reel-sound-toggle');soundBtn.type='button';soundBtn.setAttribute('aria-label',REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت');soundBtn.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت';soundBtn.append(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));
       soundBtn.onclick=async e=>{e.stopPropagation();REELS_SOUND_ENABLED=!REELS_SOUND_ENABLED;list.querySelectorAll('video').forEach(v=>{v.muted=!REELS_SOUND_ENABLED;v.volume=1;});const active=card.querySelector('video')||REELS_ACTIVE_VIDEO;if(REELS_SOUND_ENABLED&&active){REELS_ACTIVE_VIDEO=active;active.muted=false;active.volume=1;try{await active.play();}catch(err){console.warn('WASL reel audio playback:',err?.message||err);toast('اضغط على الفيديو لتشغيله ثم فعّل الصوت','err');}}list.querySelectorAll('.reel-sound-toggle').forEach(btn=>{btn.replaceChildren(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));btn.setAttribute('aria-label',REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت');btn.title=REELS_SOUND_ENABLED?'كتم الصوت':'تشغيل الصوت';});audioHint.replaceChildren(ic(REELS_SOUND_ENABLED?'volume-2':'volume-x'));card.classList.add('audio-hint-show');clearTimeout(media._waslAudioTimer);media._waslAudioTimer=setTimeout(()=>card.classList.remove('audio-hint-show'),850);};
@@ -4157,7 +4181,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.13.8';
+const WASL_APP_VERSION = '2.13.9';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
