@@ -3545,8 +3545,8 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.2.8';
-let waslUpdateNotice = null, waslUpdateCheckBusy = false;
+const WASL_APP_VERSION = '2.2.9';
+let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
   const card = el('div', 'pcard'); card.append(el('h4', '', 'معلومات التطبيق والتحديثات'));
@@ -3694,7 +3694,7 @@ async function waslCheckForUpdate() {
     const published = await waslReadPublishedHtmlVersion();
     // Do not announce an update until the metadata and deployed HTML agree.
     if (String(info.version) !== String(published)) return;
-    if (waslIsNewer(published, WASL_APP_VERSION) && !waslUpdateIgnored(published)) waslRequireUpdate({ ...info, version: published });
+    if (waslIsNewer(published, WASL_APP_VERSION) && !waslAutoUpdateStarted) { waslAutoUpdateStarted = true; const autoButton = { disabled: false, textContent: '' }; const autoStatus = { textContent: '' }; waslApplyUpdate(published, autoButton, autoStatus); }
   } catch (_) {} finally { waslUpdateCheckBusy = false; }
 }
 waslCheckForUpdate();
