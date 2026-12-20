@@ -515,7 +515,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button data-n="notif"><svg class="ic"><use href="#i-bell"/></svg>الإشعارات<span class="pill hide" id="notifPill"></span></button>
       <button data-n="new" class="nb-new"><span class="nb-circle"><svg class="ic"><use href="#i-msg-dots"/></svg></span>جديد</button>
       <button data-n="groups"><svg class="ic"><use href="#i-users"/></svg>المجموعات</button>
-      <button data-n="more"><svg class="ic"><use href="#i-dots-h"/></svg>المزيد</button>
+      <button data-n="prof"><svg class="ic"><use href="#i-user"/></svg>ملفي</button>
     </nav>
   </section>
 
@@ -1610,13 +1610,13 @@ function setNav(n) {
   if (n !== 'home') $('searchbar').classList.add('hide');
   setTab(tab); applyHomeBackground(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
 }
-function syncBnav() { const k = nav === 'home' ? (tab === 'groups' ? 'groups' : 'home') : nav; document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.n === k && b.dataset.n !== 'new' && b.dataset.n !== 'more')); }
+function syncBnav() { const k = nav === 'home' ? (tab === 'groups' ? 'groups' : 'home') : nav; document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.n === k && b.dataset.n !== 'new')); }
 document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => {
   const n = b.dataset.n;
   if (n === 'groups') setHomeView('groups');
   else if (n === 'home') setHomeView('all');
   else if (n === 'new') { if (nav !== 'home') setHomeView('all'); if (tab === 'groups') newGroup(); else newChatSheet(); }
-  else if (n === 'more') $('menuBtn').onclick();
+  else if (n === 'prof') setNav('prof');
   else setNav(n);
 });
 $('fab').onclick = () => { if (tab === 'groups') newGroup(); else newChatSheet(); };
@@ -1789,9 +1789,9 @@ async function enableWASLPush() {
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: waslB64ToBytes(WASL_VAPID_PUBLIC_KEY) });
     await waslPushInvoke({ action: 'subscribe', subscription: sub.toJSON() });
     const test = await waslPushInvoke({ action: 'test' });
-    if (Number(test.sent || 0) > 0) toast('تم تسجيل الإشعارات وإرسال إشعار الاختبار.', 'ok');
-    else toast('تم تسجيل الجهاز، لكن السيرفر لم يؤكد إرسال إشعار الاختبار. سنحتاج فحص الإرسال.', 'err');
-    return true;
+    if (Number(test.sent || 0) > 0) { toast('تم تسجيل الإشعارات وإرسال إشعار الاختبار.', 'ok'); return true; }
+    toast('تم تسجيل الجهاز، لكن السيرفر لم يؤكد إرسال إشعار الاختبار. سنحتاج فحص الإرسال.', 'err');
+    return false;
   } catch (e) { console.warn('WASL push enable:', e?.message || e); toast('تعذّر تفعيل الإشعارات. حدّث التطبيق وتأكد من السماح بإشعاراته.', 'err'); return false; }
 }
 async function disableWASLPush() {
@@ -1852,6 +1852,20 @@ function notifSettings() {
       const ok = i.checked ? await enableWASLPush() : await disableWASLPush();
       if (!ok) i.checked = !i.checked;
     });
+    const testInfo = el('p', 'mut', 'أرسل إشعاراً تجريبياً إلى هذا الجهاز للتأكد من وصول إشعارات وَصْل خارج التطبيق.');
+    testInfo.style.margin = '10px 0 6px';
+    const testBtn = el('button', 'btn sec', 'إرسال إشعار تجريبي'); testBtn.type = 'button';
+    testBtn.disabled = !pushSupported || !pushOn;
+    testBtn.onclick = async () => {
+      testBtn.disabled = true; testBtn.textContent = 'جارٍ إرسال الاختبار…';
+      try {
+        const result = await waslPushInvoke({ action: 'test' });
+        if (Number(result.sent || 0) > 0) toast('تم إرسال إشعار الاختبار. تحقق من إشعارات جهازك.', 'ok');
+        else toast('لم يؤكد الخادم إرسال الإشعار. تحقق من تفعيل الإشعارات ثم أعد المحاولة.', 'err');
+      } catch (e) { console.warn('WASL push test:', e?.message || e); toast('تعذّر إرسال إشعار الاختبار حالياً.', 'err'); }
+      testBtn.disabled = !pushSupported; testBtn.textContent = 'إرسال إشعار تجريبي';
+    };
+    sh.append(testInfo, testBtn);
     const c = el('button', 'btn sec', 'تم'); c.type = 'button'; c.style.marginTop = '12px'; c.onclick = close; sh.append(c);
   });
 }
@@ -3413,7 +3427,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.0.7';;
+const WASL_APP_VERSION = '2.0.8';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3808,7 +3822,7 @@ function buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleI
   const cover = el('div', 'pfx-cover');
   if (prof.cover_url) cover.style.backgroundImage = 'linear-gradient(180deg,rgba(7,5,30,.05),rgba(7,5,30,.35)),url("' + pub('wasl-covers', prof.cover_url) + '")';
   const top = el('div', 'pfx-top');
-  const moreB = el('button', 'pfx-cbtn'); moreB.type = 'button'; moreB.setAttribute('aria-label', 'الإعدادات'); moreB.append(ic('dots-h')); moreB.onclick = toggleSettings;
+  const moreB = el('button', 'pfx-cbtn'); moreB.type = 'button'; moreB.setAttribute('aria-label', 'الإعدادات'); moreB.append(ic('sliders')); moreB.onclick = toggleSettings;
   const backB = el('button', 'pfx-cbtn'); backB.type = 'button'; backB.setAttribute('aria-label', 'رجوع'); backB.append(ic('chev')); backB.onclick = () => setHomeView('all');
   top.append(moreB, backB); cover.append(top);
 
