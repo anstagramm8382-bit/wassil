@@ -905,11 +905,27 @@ function installWASLErrorTelemetry() {
   window.addEventListener('unhandledrejection', () => reportWASLError('promise', 'unhandled_rejection'));
   window.addEventListener('offline', () => reportWASLError('network', 'offline'));
 }
+function waslWithTimeout(task, ms, message) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    Promise.resolve(task).then(
+      value => { clearTimeout(timer); resolve(value); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
 async function boot() {
-  const { data: { session } } = await sb.auth.getSession();
+  const { data: { session } } = await waslWithTimeout(
+    sb.auth.getSession(), 15000,
+    'تأخر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت وحاول مجدداً.'
+  );
   if (!session) return false;
   me = session.user;
-  const { data: p } = await sb.from('wasl_profiles').select('*').eq('id', me.id).single();
+  const { data: p } = await waslWithTimeout(
+    sb.from('wasl_profiles').select('*').eq('id', me.id).single(),
+    15000,
+    'تأخر تحميل ملف الحساب. تحقق من الإنترنت وحاول مجدداً.'
+  );
   if (!p) { await sb.auth.signOut({ scope: 'local' }); $('err').textContent = 'لا يوجد حساب وَصْل لهذا المستخدم'; return false; }
   prof = p; installWASLErrorTelemetry(); nload(); WASLTheme.applyForUser(me.id, false); PP.set(me.id, { id: me.id, username: p.username, display_name: p.display_name, avatar_url: p.avatar_url, is_verified: p.is_verified, friend_id: p.friend_id });
   $('splash').classList.add('hide'); $('auth').classList.add('hide'); $('app').classList.remove('hide'); applyHomeBackground();
@@ -3660,7 +3676,7 @@ setInterval(waslCheckForUpdate, 90000);
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 setOnline(); syncSend();
-(async () => { let ok = false; try { ok = await boot(); } catch (e) { console.warn('boot', e && e.message); } if (!ok) { $('splash').classList.add('hide'); $('auth').classList.remove('hide'); } else { processScheduledMessages(); setTimeout(() => { try { maybeShowSuggestions(); } catch (_) {} }, 2500); setInterval(processScheduledMessages,15000); } })();
+(async () => { let ok = false, bootError = null; try { ok = await boot(); } catch (e) { bootError = e; console.warn('boot', e && e.message); } if (!ok) { $('splash').classList.add('hide'); $('auth').classList.remove('hide'); if (bootError) $('err').textContent = fe(bootError); } else { processScheduledMessages(); setTimeout(() => { try { maybeShowSuggestions(); } catch (_) {} }, 2500); setInterval(processScheduledMessages,15000); } })();
 
 // ---------- v1.4.0: مسودات، زر النزول لآخر المحادثة، روابط قابلة للضغط، تصدير المحادثة (واجهة فقط، بدون أي تغيير في Supabase) ----------
 const draftKey = id => 'wasl_draft_' + (me?.id || '') + '_' + id;
