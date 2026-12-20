@@ -4110,7 +4110,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.8';
+const WASL_APP_VERSION = '2.12.9';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4465,7 +4465,7 @@ function postNode(po, onDeleted) {
   hd.append(avatar(prof, 46), who, del); d.append(hd);
   if (po.body) d.append(el('p', '', po.body));
   if (po.media_path) {
-    if (/\\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd=el('video','wf-img wf-video'); vd.src=pub('wasl-covers',po.media_path); vd.controls=true; vd.playsInline=true; vd.preload='metadata'; d.append(vd); }
+    if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd=el('video','wf-img wf-video'); vd.src=pub('wasl-covers',po.media_path); vd.controls=true; vd.playsInline=true; vd.preload='metadata'; d.append(vd); }
     else { const im = el('img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = pub('wasl-covers', po.media_path); im.onclick = () => viewMedia(im.src, 'image'); d.append(im); }
   }
   const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
