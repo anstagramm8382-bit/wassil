@@ -452,20 +452,36 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 .wf-act{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--mut);font:inherit;font-size:13.5px;padding:8px 10px;border-radius:12px;cursor:pointer}
 .wf-act .ic{width:20px;height:20px}.wf-act:active{background:color-mix(in srgb,var(--pri) 18%,transparent);color:var(--tx)}
 .wf-c-top{display:flex;align-items:center;gap:10px}
-.wf-c-top textarea{flex:1;min-width:0;background:transparent;border:0;outline:0;resize:none;color:var(--tx);font:inherit;font-size:15px;padding:8px 4px;min-height:40px}
-.wf-compose .row{display:flex;align-items:center;gap:8px;margin-top:6px}
-.wf-compose .row .btn{width:auto;padding:9px 22px;min-height:0;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d3df0);color:#fff}
+.wf-c-top textarea{flex:1;min-width:0;background:transparent;border:0;outline:0;resize:none;color:var(--tx);font:inherit;font-size:15px;padding:8px 4px;min-height:42px}
+.wf-compose-compact{padding:11px 13px!important;border-radius:20px!important}
+.wf-compose-actions{display:flex;align-items:center;gap:10px;margin-top:7px;padding-top:8px;border-top:1px solid #ffffff12}
+.wf-compose-media{display:inline-flex;align-items:center;gap:7px;padding:8px 10px;border-radius:12px;color:#55d6b0;background:#55d6b014;font-weight:700;font-size:13px}
+.wf-compose-media .ic{width:19px;height:19px}
+.wf-compose-file{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mut);font-size:11px}
+.wf-compose-publish{padding:8px 22px;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#6d3df0);color:#fff;font-weight:800;font-size:14px;min-width:84px}
+.wf-compose-publish:disabled{opacity:.55}
 #p-feed .story-strip{border-bottom:0;padding-top:12px}
 #p-feed .pfx-empty,#p-feed .pfx-note{margin:18px 14px;text-align:center;color:var(--mut);padding:26px 14px;border:1px dashed color-mix(in srgb,var(--pri) 40%,transparent);border-radius:20px}
-#app #side #p-reels{padding:0 0 94px;overflow-y:auto;background:#080611}
-#app #side .reels-head{position:sticky;top:0;z-index:2;padding:14px 16px;text-align:center;font-size:18px;font-weight:900;background:#0b0718eF;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff18}
-#app #side .reels-list{display:flex;flex-direction:column;gap:12px;padding:12px}
-#app #side .reel-card{position:relative;height:min(72vh,690px);min-height:420px;border-radius:22px;overflow:hidden;background:#000;border:1px solid #ffffff20;scroll-snap-align:start}
-#app #side .reel-player{width:100%;height:100%;object-fit:contain;background:#000}
-#app #side .reel-overlay{position:absolute;inset:auto 0 0;padding:58px 14px 16px;background:linear-gradient(transparent,#000b);pointer-events:none}
+#app #side #p-reels{padding:0 0 2px;overflow-y:auto;overflow-x:hidden;background:#05040a;scroll-snap-type:y mandatory;overscroll-behavior-y:contain}
+#app #side .reels-head{position:absolute;top:0;inset-inline:0;z-index:4;padding:calc(12px + var(--safe-t)) 18px 14px;text-align:start;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(#0009,transparent);pointer-events:none}
+#app #side .reels-list{display:flex;flex-direction:column;gap:0;padding:0}
+#app #side .reel-card{position:relative;height:calc(100dvh - 158px - var(--safe-b));min-height:460px;width:100%;border-radius:0;overflow:hidden;background:#000;scroll-snap-align:start;isolation:isolate}
+#app #side .reel-player{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;cursor:pointer}
+#app #side .reel-shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#000b);pointer-events:none;z-index:1}
+#app #side .reel-overlay{position:absolute;inset:auto 58px 16px 14px;padding:34px 0 0;z-index:2;color:#fff;pointer-events:none;text-shadow:0 1px 3px #000}
 #app #side .reel-owner{display:flex;align-items:center;gap:9px;color:#fff;pointer-events:auto}
-#app #side .reel-caption{color:#fff;margin:10px 0 0;white-space:pre-wrap}
-#app #side .reel-card>.ibtn{position:absolute;top:10px;left:10px;z-index:2;background:#0008;color:#fff}
+#app #side .reel-owner b{font-size:14px}
+#app #side .reel-caption{color:#fff;margin:8px 0 0;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.5}
+#app #side .reel-actions{position:absolute;right:12px;bottom:22px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:16px;color:#fff}
+#app #side .reel-action{display:flex;flex-direction:column;align-items:center;gap:3px;color:#fff;font-size:11px;font-weight:700;text-shadow:0 1px 4px #000}
+#app #side .reel-action .ic{width:27px;height:27px;filter:drop-shadow(0 1px 3px #000)}
+#app #side .reel-action.liked{color:#ff4d80}
+#app #side .reel-card>.ibtn{position:absolute;top:52px;left:10px;z-index:4;background:#0006;color:#fff}
+#app #side .reel-card .reel-play-hint{position:absolute;inset:0;display:grid;place-items:center;z-index:2;color:#fff;pointer-events:none;opacity:0;transition:opacity .15s}
+#app #side .reel-card.paused .reel-play-hint{opacity:1}
+#app #side .reel-card .reel-play-hint .ic{width:58px;height:58px;fill:#0006;filter:drop-shadow(0 2px 8px #000)}
+@media(max-width:420px){#app #side .reel-card{height:calc(100dvh - 150px - var(--safe-b));min-height:420px}}
+
 #app #side .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#app #side .bnav button{min-width:0;padding-inline:2px;font-size:11px}
 .wf-video{object-fit:contain;background:#000}
 .wf-upload-progress{height:5px;position:relative;margin-top:8px;border-radius:9px;background:#ffffff20;overflow:visible}.wf-upload-progress>i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--pri),var(--vio));transition:width .12s}.wf-upload-progress>small{position:absolute;inset-inline-end:0;top:7px;color:var(--mut);font-size:11px}
@@ -1870,26 +1886,27 @@ function feedPostNode(po, u, refresh) {
   ft.append(sh); d.append(ft); return d;
 }
 function buildFeedCompose(refresh) {
-  const compose = el('div', 'wf-compose');
-  const row0 = el('div', 'wf-c-top'); row0.append(avatar(prof, 40));
-  const ta = el('textarea'); ta.placeholder = 'بماذا تفكر؟'; ta.maxLength = 1500; ta.rows = 1; row0.append(ta);
+  const compose = el('div', 'wf-compose wf-compose-compact');
+  const row0 = el('div', 'wf-c-top'); row0.append(avatar(prof, 42));
+  const ta = el('textarea'); ta.placeholder = 'شارك فكرة أو صورة أو فيديو…'; ta.maxLength = 1500; ta.rows = 1; row0.append(ta);
   const pic = el('input'); pic.type = 'file'; pic.accept = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'; pic.hidden = true;
-  const picBtn = el('button', 'ibtn'); picBtn.type = 'button'; picBtn.setAttribute('aria-label', 'إضافة صورة أو فيديو'); picBtn.append(ic('image'), ic('video'));
-  const info = el('span', 'mut'); info.style.cssText = 'flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-  picBtn.onclick = () => pic.click(); pic.onchange = () => { info.textContent = pic.files?.[0] ? pic.files[0].name : ''; };
+  const mediaBtn = el('button', 'wf-compose-media'); mediaBtn.type = 'button'; mediaBtn.append(ic('image'), el('span', '', 'صورة أو فيديو'));
+  const info = el('span', 'wf-compose-file', ''); info.setAttribute('aria-live','polite');
+  mediaBtn.onclick = () => pic.click(); pic.onchange = () => { info.textContent = pic.files?.[0] ? pic.files[0].name : ''; };
   const progress = el('div', 'wf-upload-progress'); progress.classList.add('hide');
   const progressFill = el('i'); progress.append(progressFill);
   const progressText = el('small', '', '0%'); progress.append(progressText);
-  const go = el('button', 'btn', 'نشر'); go.type = 'button';
+  const go = el('button', 'wf-compose-publish', 'نشر'); go.type = 'button';
   go.onclick = async () => {
     const body = ta.value.trim(), file = pic.files?.[0] || null;
     if (!body && !file) return toast('اكتب شيئاً أو أضف صورة أولاً', 'err');
-    go.disabled = true; go.textContent = file ? 'جارٍ الرفع…' : 'جارٍ النشر…';
+    go.disabled = true; go.textContent = file ? 'يرفع…' : 'ينشر…';
     progress.classList.toggle('hide', !file); progressFill.style.width = '0%'; progressText.textContent = '0%';
     try { await createPost(body, file, value => { const pct = Math.max(0, Math.min(100, Math.round(value * 100))); progressFill.style.width = pct + '%'; progressText.textContent = pct + '%'; }); ta.value = ''; pic.value = ''; info.textContent = ''; toast('تم نشر المنشور', 'ok'); await refresh(); }
     catch (e) { toast(fe(e), 'err'); } finally { go.disabled = false; go.textContent = 'نشر'; progress.classList.add('hide'); }
   };
-  const row = el('div', 'row'); row.append(picBtn, info, go); compose.append(row0, pic, row, progress); return compose;
+  const actions = el('div','wf-compose-actions'); actions.append(mediaBtn, info, go);
+  compose.append(row0, pic, actions, progress); return compose;
 }
 async function renderFeed() {
   renderFeedStories();
@@ -1917,7 +1934,7 @@ async function renderReels() {
   const token = ++REELS_RENDER_TOKEN;
   if (REELS_OBSERVER) { REELS_OBSERVER.disconnect(); REELS_OBSERVER = null; }
   const pane = $('p-reels'); if (!pane || !me) return;
-  pane.replaceChildren(el('div', 'reels-head', 'ريلز وَصْل'));
+  pane.replaceChildren(el('div', 'reels-head', 'ريلز'));
   const list = el('div', 'reels-list'); pane.append(list);
   list.append(el('div', 'pfx-note', 'جارٍ تحميل الريلز…'));
   const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(80);
@@ -1925,42 +1942,49 @@ async function renderReels() {
   list.replaceChildren();
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
   const videos = (data || []).filter(x => /\.(mp4|webm|mov)$/i.test(x.media_path || '')).slice(0, 30);
-  if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر النشر بالصفحة الرئيسية وراح يظهر هنا.')); return; }
+  if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر صورة أو فيديو بالصفحة الرئيسية وراح يظهر هنا.')); return; }
   const missing = [...new Set(videos.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
   if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
-  await loadStaffIds(videos.map(x => x.author_id));
+  await loadStaffIds(videos.map(x => x.author_id)); await loadSocial(videos.map(x => x.id));
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   videos.forEach(po => {
     const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
+    const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
     const card = el('article', 'reel-card'), video = el('video', 'reel-player');
-    video.dataset.src = pub('wasl-covers', po.media_path); video.controls = true; video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'none';
+    video.dataset.src = pub('wasl-covers', po.media_path); video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'none';
+    video.setAttribute('aria-label','تشغيل الريلز');
+    video.onclick = () => { if (video.paused) video.play().catch(() => {}); else video.pause(); };
     card.append(video);
+    const hint = el('div','reel-play-hint'); hint.append(ic('play')); card.append(hint);
+    video.addEventListener('play',()=>card.classList.remove('paused')); video.addEventListener('pause',()=>card.classList.add('paused'));
+    const shade = el('div','reel-shade'); card.append(shade);
     const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
     const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, el('b', '', dispName(u)));
     if (isStaffId(u.id)) owner.append(adminBadge());
     overlay.append(owner);
     if (po.body) overlay.append(el('p', 'reel-caption', po.body));
     card.append(overlay);
-    if (po.author_id === me.id) card.append(ibtn('more', 'خيارات الريلز', () => menu('الريلز', [{ icon: 'trash', label: 'حذف الريلز', fn: async () => {
-      const ok = await ask({ title: 'حذف الريلز؟', ok: 'حذف', danger: true }); if (!ok) return;
-      const { error: de } = await sb.from('wasl_posts').delete().eq('id', po.id); if (de) return toast(fe(de), 'err');
-      await sb.storage.from('wasl-covers').remove([po.media_path]).catch(() => {}); toast('تم حذف الريلز', 'ok'); renderReels();
-    } }])));
-    list.append(card);
+    const actions = el('div','reel-actions');
+    const like = el('button','reel-action'+(st.liked?' liked':'')); like.type='button'; like.append(ic('heart'),el('span','',String(st.likes)));
+    like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');} };
+    const comments = el('button','reel-action'); comments.type='button'; comments.append(ic('message-circle'),el('span','',String(st.comments))); comments.onclick=()=>openPostComments(po,u,n=>{st.comments=n;comments.lastChild.textContent=String(n);SOCIAL.set(po.id,st);});
+    const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:'ريلز وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
+    actions.append(like,comments,share);
+    if(po.author_id===me.id){const more=el('button','reel-action');more.type='button';more.append(ic('more-horizontal'),el('span','','المزيد'));more.onclick=()=>menu('الريلز',[{icon:'trash',label:'حذف الريلز',fn:async()=>{const ok=await ask({title:'حذف الريلز؟',ok:'حذف',danger:true});if(!ok)return;const {error:de}=await sb.from('wasl_posts').delete().eq('id',po.id);if(de)return toast(fe(de),'err');await sb.storage.from('wasl-covers').remove([po.media_path]).catch(()=>{});toast('تم حذف الريلز','ok');renderReels();}}]);actions.append(more);}
+    card.append(actions); list.append(card);
   });
   if ('IntersectionObserver' in window) {
     REELS_OBSERVER = new IntersectionObserver(entries => entries.forEach(entry => {
-      const v = entry.target;
+      const v = entry.target, card=v.closest('.reel-card');
       if (entry.isIntersecting) {
         if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.load(); }
         if (entry.intersectionRatio > .65) v.play().catch(() => {}); else v.pause();
       } else v.pause();
-    }), { root: pane, rootMargin: '240px 0px', threshold: [.2, .65, .9] });
+      if(card)card.classList.toggle('paused',v.paused);
+    }), { root: pane, rootMargin: '120px 0px', threshold: [.2, .65, .9] });
     list.querySelectorAll('video').forEach(v => REELS_OBSERVER.observe(v));
-  } else {
-    list.querySelectorAll('video').forEach(v => { v.src = v.dataset.src; v.load(); });
-  }
+  } else list.querySelectorAll('video').forEach(v => { v.src = v.dataset.src; v.load(); });
 }
 function syncNotifTop() { const b = $('notifTopBtn'); if (b) b.classList.toggle('on', nav === 'notif'); }
 (function () { const b = $('notifTopBtn'); if (b) b.onclick = () => { if (nav === 'notif') setNav('feed'); else setNav('notif'); }; })();
