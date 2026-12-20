@@ -480,6 +480,25 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 #p-feed .pfx-empty,#p-feed .pfx-note{margin:18px 14px;text-align:center;color:var(--mut);padding:26px 14px;border:1px dashed color-mix(in srgb,var(--pri) 40%,transparent);border-radius:20px}
 #app #side #p-reels{padding:0!important;overflow-y:auto;overflow-x:hidden;background:#05040a;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scroll-padding:0;overscroll-behavior:contain}#app #side #p-reels .reels-list{height:100%;min-height:100%;padding:0;margin:0}#app #side #p-reels .reel-card{height:100%;min-height:100%;flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;margin:0}#app #side #p-reels .reel-sound-toggle{position:absolute;top:calc(54px + var(--safe-t));left:12px;z-index:5;width:42px;height:42px;border-radius:50%;background:#080812b8;border:1px solid #ffffff55;color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px)}#app #side #p-reels .reel-sound-toggle .ic{width:21px;height:21px}#app #side #p-reels .reel-card video{display:block}
 #app #side .reels-head{position:absolute;top:0;inset-inline:0;z-index:4;padding:calc(12px + var(--safe-t)) 18px 14px;text-align:start;font-size:19px;font-weight:900;color:#fff;background:linear-gradient(#0009,transparent);pointer-events:none}
+#app #side.reels-mode>.topbar,#app #side.reels-mode>.tabs,#app #side.reels-mode>.searchbar,#app #side.reels-mode>.bnav{display:none!important}
+#app #side.reels-mode .panes{position:absolute;inset:0}
+#app #side.reels-mode #p-reels{position:absolute;inset:0;height:100%;padding:0!important;overflow-y:auto;scroll-snap-type:y mandatory}
+#app #side.reels-mode #p-reels .reels-list{height:auto;min-height:100%;padding:0}
+#app #side.reels-mode #p-reels .reel-card{height:100dvh;min-height:100dvh;scroll-snap-align:start}
+#app #side.reels-mode .reels-head{height:calc(62px + var(--safe-t));display:flex;align-items:center;gap:12px;padding:var(--safe-t) 14px 0;background:linear-gradient(#0009,transparent);pointer-events:none}
+#app #side.reels-mode .reels-title{font-size:19px;font-weight:900;pointer-events:none}
+#app #side.reels-mode .reels-back{position:relative;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#080812a8;color:#fff;border:1px solid #ffffff55;pointer-events:auto}
+#app #side.reels-mode .reels-back .ic{width:23px;height:23px}
+.chat-back-wrap{position:relative}
+.chat-back-unread,.reels-unread-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#ef334b;color:#fff;border:2px solid var(--bg2);font-size:10px;font-weight:900;display:grid;place-items:center;line-height:1}
+.chat-back-unread.hide,.reels-unread-badge.hide{display:none!important}
+#app #side.reels-mode .reel-overlay{bottom:calc(26px + var(--safe-b));inset-inline-start:14px}
+#app #side.reels-mode .reel-actions{bottom:calc(30px + var(--safe-b))}
+#app #side .reel-owner{min-height:42px}
+#app #side .reel-owner .reel-avatar{width:40px!important;height:40px!important;min-width:40px;flex:0 0 40px;border:2px solid #fff;box-shadow:0 2px 10px #0009}
+#app #side .reel-owner .nm{color:#fff;min-width:0}
+#app #side .reel-caption{max-width:min(78vw,520px);overflow-wrap:anywhere;text-shadow:0 2px 5px #000}
+
 #app #side .reels-list{display:flex;flex-direction:column;gap:0;padding:0}
 #app #side .reel-card{position:relative;height:calc(100dvh - 158px - var(--safe-b));min-height:460px;width:100%;border-radius:0;overflow:hidden;background:#000;scroll-snap-align:start;isolation:isolate}
 #app #side .reel-player{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;cursor:pointer}
@@ -689,7 +708,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
   <section id="chat">
     <div class="cempty" id="cempty"><div><img class="wasl-mark empty-mark" src="logo-w.png" alt=""><div>اختر محادثة للبدء</div></div></div>
     <div class="chead">
-      <button class="ibtn" id="back" aria-label="رجوع"><svg class="ic"><use href="#i-back"/></svg></button>
+      <button class="ibtn chat-back-wrap" id="back" aria-label="رجوع"><svg class="ic"><use href="#i-back"/></svg><span id="chatBackUnreadBadge" class="chat-back-unread hide"></span></button>
       <div id="cav"></div>
       <div class="who" id="cwho"><b id="title"></b><small id="chatStatus"></small></div>
       <button class="ibtn call-head-btn" id="audioCall" aria-label="اتصال صوتي"><svg class="ic"><use href="#i-phone"/></svg></button><button class="ibtn call-head-btn" id="videoCall" aria-label="اتصال مرئي"><svg class="ic"><use href="#i-video"/></svg></button>
@@ -1548,6 +1567,9 @@ function renderPills() {
   const total = [...chats.values()].filter(c => !c.pref.archived && !c.pref.muted).reduce((s, c) => s + c.unread, 0);
   const p = $('unreadTotal'); p.textContent = total > 99 ? '99+' : total; p.classList.toggle('hide', !total);
   const np = $('notifPill'), n = NOTIF.filter(x => !x.read).length; np.textContent = n; np.classList.toggle('hide', !n);
+  const outsideUnread=[...chats.values()].filter(c=>!c.pref.archived&&(!cur||c.id!==cur.id)).reduce((sum,c)=>sum+(Number(c.unread)||0),0);
+  const chatBadge=$('chatBackUnreadBadge'), reelsBadge=$('reelsUnreadBadge');
+  [chatBadge,reelsBadge].forEach(b=>{if(!b)return;b.textContent=outsideUnread>99?'99+':String(outsideUnread);b.classList.toggle('hide',!outsideUnread);});
   document.title = (total ? '(' + total + ') ' : '') + 'WASL | وَصْل';
 }
 const qv = () => $('q').value.trim().toLowerCase();
@@ -1876,7 +1898,7 @@ function setNav(n) {
   if (n === 'notif' && NOTIF.some(x => !x.read)) { NOTIF.forEach(x => { x.read = true; }); try { localStorage.setItem(nkey('notif'), JSON.stringify(NOTIF.slice(0, 80))); } catch (_) {} renderPills(); }
   syncBnav();
   $('p-feed').classList.toggle('hide', n !== 'feed'); $('p-reels').classList.toggle('hide', n !== 'reels'); $('p-notif').classList.toggle('hide', n !== 'notif'); $('p-prof').classList.toggle('hide', n !== 'prof'); $('p-contacts').classList.toggle('hide', n !== 'contacts');
-  $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('selectChatsBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home'); $('side').classList.toggle('prof-mode', n === 'prof');
+  $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('selectChatsBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home'); $('side').classList.toggle('prof-mode', n === 'prof'); $('side').classList.toggle('reels-mode', n === 'reels');
   if(n!=='home' && chatSelectMode)setChatSelectMode(false);
   if (n !== 'home') $('searchbar').classList.add('hide');
   setTab(tab); applyHomeBackground(); if (n === 'feed') renderFeed(); if (n === 'reels') renderReels(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
@@ -2037,7 +2059,7 @@ async function renderReels() {
   const token = ++REELS_RENDER_TOKEN;
   if (REELS_OBSERVER) { REELS_OBSERVER.disconnect(); REELS_OBSERVER = null; }
   const pane = $('p-reels'); if (!pane || !me) return;
-  pane.replaceChildren(el('div', 'reels-head', 'ريلز'));
+  const reelsHead=el('div','reels-head'); const reelsBack=el('button','reels-back',''); reelsBack.type='button'; reelsBack.setAttribute('aria-label','العودة'); reelsBack.append(ic('arrow-right')); const reelsBadge=el('span','reels-unread-badge hide',''); reelsBadge.id='reelsUnreadBadge'; reelsBack.append(reelsBadge); reelsBack.onclick=()=>setNav('feed'); reelsHead.append(reelsBack,el('span','reels-title','ريلز')); pane.replaceChildren(reelsHead);
   const list = el('div', 'reels-list'); pane.append(list);
   list.append(el('div', 'pfx-note', 'جارٍ تحميل الصور والفيديوهات…'));
   const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(100);
@@ -2076,7 +2098,7 @@ async function renderReels() {
     }
     const shade = el('div','reel-shade'); card.append(shade);
     const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
-    const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, nameNode(dispName(u), u.is_verified === true));
+    const av = avatar(u, 36); av.onclick = () => openFeedUser(u); av.classList.add('reel-avatar'); owner.append(av, nameNode(dispName(u), u.is_verified === true));
     if (isStaffId(u.id)) owner.append(adminBadge());
     overlay.append(owner);
     if (po.body) overlay.append(el('p', 'reel-caption', po.body));
@@ -4088,7 +4110,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.7';
+const WASL_APP_VERSION = '2.12.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
