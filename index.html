@@ -3891,11 +3891,15 @@ async function pwrCall(body) {
 }
 function openPasswordReset() {
   modal((sh, close) => {
-    const root = el('div'); sh.append(root);
+    const root = el('div'); root.style.position = 'relative'; root.style.paddingTop = '2px';
+    const closeBtn = el('button', 'ibtn', '×'); closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'إغلاق نافذة استعادة كلمة المرور');
+    closeBtn.style.cssText = 'position:absolute;top:-7px;left:-7px;width:38px;height:38px;font-size:27px;line-height:1;z-index:2';
+    closeBtn.onclick = close;
+    sh.append(root);
     const field = (ph, type, dir) => { const i = el('input'); i.placeholder = ph; if (type) i.type = type; if (dir) { i.dir = 'ltr'; i.style.textAlign = 'start'; } i.style.marginTop = '8px'; return i; };
     const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } };
     const btnOf = (t, fn, sec) => { const b = el('button', 'btn' + (sec ? ' sec' : ''), t); b.type = 'button'; b.style.marginTop = '10px'; b.onclick = () => busy(b, fn); return b; };
-    const show = (...nodes) => root.replaceChildren(...nodes);
+    const show = (...nodes) => root.replaceChildren(closeBtn, ...nodes);
     const errBox = () => { const e = el('div', 'err'); e.setAttribute('role', 'alert'); return e; };
 
     function formView(prefill) {
