@@ -3567,7 +3567,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.2.2';;
+const WASL_APP_VERSION = '2.2.4';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4082,12 +4082,17 @@ async function loadSuggested(limit) {
   const { data, error } = await sb.rpc('wasl_get_suggested_accounts', { p_limit: limit || 10 });
   if (error) { if (followMissing(error)) FOLLOW_OK = false; return []; }
   const ids = (data || []).map(r => r.id).filter(Boolean); if (!ids.length) return [];
-  const { data: ps } = await sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').in('id', ids);
-  const pm = new Map((ps || []).map(x => [x.id, x])); return ids.map(i => pm.get(i)).filter(Boolean);
+  const [{ data: ps }, { data: adminRows }] = await Promise.all([
+    sb.from('wasl_public_profiles').select(PROFILE_COLS + ',bio').in('id', ids),
+    sb.from('wasl_admin_roles').select('user_id,role').in('user_id', ids)
+  ]);
+  const admins = new Set((adminRows || []).map(x => x.user_id));
+  const pm = new Map((ps || []).map(x => [x.id, { ...x, is_app_admin: admins.has(x.id) }]));
+  return ids.map(i => pm.get(i)).filter(Boolean);
 }
 function suggestedRow(u) {
   const d = el('div', 'item'); d.append(avatar(u, 48)); const mid = el('div', 'mid');
-  mid.append(nameNode(dispName(u), u.is_verified), el('div', 'pv', u.bio ? u.bio.slice(0, 60) : publicIdentifier(u))); d.append(mid);
+  mid.append(nameNode(dispName(u), u.is_verified), el('div', 'pv', u.is_app_admin ? 'مدير التطبيق' : (u.bio ? u.bio.slice(0, 60) : publicIdentifier(u)))); d.append(mid);
   d.onclick = () => userCard(u);
   const b = el('button', 'btn', 'متابعة'); b.type = 'button'; b.style.cssText = 'width:auto;padding:8px 16px;flex:none';
   b.onclick = async e => { e.stopPropagation(); b.disabled = true; if (await followAction(u.id, true)) { toast('تمت المتابعة', 'ok'); d.remove(); } else b.disabled = false; };
@@ -4646,6 +4651,40 @@ $('forgotpw').onclick = openPasswordReset;
 .wasl-story-progress-track{height:5px;flex:1;border-radius:8px;background:#ffffff35;overflow:hidden}
 .wasl-story-progress-track i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--pri),var(--vio));transition:width .12s linear}
 </style>
+
+<style id="wasl-public-profile-responsive-v224">
+/* تثبيت عرض الملف العام على مختلف أحجام الشاشات */
+.public-profile-overlay{box-sizing:border-box;overflow:hidden!important}
+.public-profile-overlay .public-profile-sheet{
+  box-sizing:border-box!important;width:min(100%,760px)!important;max-width:760px!important;
+  min-width:0!important;overflow-x:hidden!important;overscroll-behavior:contain;
+}
+.public-profile-sheet *, .public-profile-sheet *::before, .public-profile-sheet *::after{box-sizing:border-box}
+.public-profile-sheet .ig-profile-hero,.public-profile-sheet .ig-profile-details,
+.public-profile-sheet .public-profile-actions{width:100%;max-width:100%;min-width:0}
+.public-profile-sheet .ig-profile-cover{width:100%;max-width:100%;background-size:cover;background-position:center}
+.public-profile-sheet .ig-profile-identity{width:100%;min-width:0;align-items:flex-end;flex-wrap:wrap}
+.public-profile-sheet .ig-profile-stats{min-width:0;max-width:100%;flex-wrap:wrap}
+.public-profile-sheet .ig-profile-stat{min-width:0;flex:1 1 70px}
+.public-profile-sheet .ig-profile-details{overflow-wrap:anywhere;word-break:break-word}
+.public-profile-sheet .ig-profile-name-row{max-width:100%;overflow-wrap:anywhere}
+.public-profile-sheet .ig-profile-username{direction:ltr;text-align:right;overflow-wrap:anywhere}
+.public-profile-sheet .ig-profile-bio{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.public-profile-sheet .ig-profile-meta,.public-profile-sheet .ig-profile-link{max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+.public-profile-sheet .public-profile-actions{grid-template-columns:repeat(2,minmax(0,1fr));}
+.public-profile-sheet .public-profile-actions .btn{min-width:0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:420px){
+ .public-profile-overlay{padding:0!important}
+ .public-profile-overlay .public-profile-sheet{padding-inline:12px!important}
+ .public-profile-sheet .ig-profile-identity{gap:10px;padding-inline:8px!important}
+ .public-profile-sheet .ig-profile-avatar{width:82px!important;height:82px!important;flex-basis:82px}
+ .public-profile-sheet .ig-profile-stats{gap:5px;padding:7px 5px}
+ .public-profile-sheet .ig-profile-stat b{font-size:17px}
+ .public-profile-sheet .ig-profile-stat span{font-size:10px}
+ .public-profile-sheet .public-profile-actions{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+
 </body>
 </html>
 
