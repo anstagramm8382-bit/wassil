@@ -2026,62 +2026,55 @@ function userCard(u, onBack) {
   let profileOverlay=null, profileLeaving=false;
   const leaveProfile=(fromPop=false)=>{
     if(profileLeaving)return;profileLeaving=true;
-    const target=profileOverlay;
-    if(target?._close)target._close();
+    if(profileOverlay?._close)profileOverlay._close();
     if(!fromPop&&history.state?.waslProfile){skipWASLProfilePop=true;history.back();}
     if(typeof onBack==='function')onBack();
   };
   modal((sh,done)=>{
     sh.classList.add('public-profile-sheet');
-    const bar=el('div','public-profile-bar');
-    const back=el('button','public-profile-back');back.type='button';back.append(ic('arrow-right'),el('span','','رجوع'));
-    back.onclick=e=>{e.preventDefault();e.stopPropagation();leaveProfile(false);};
-    bar.append(back,el('b','','الملف الشخصي'));sh.append(bar);
-    const hero=el('div','public-profile-hero ig-profile-hero');
-    const cover=el('div','ig-profile-cover');cover.setAttribute('role','img');cover.setAttribute('aria-label','غلاف الملف الشخصي');
-    const paintCover=path=>{cover.style.backgroundImage=path?'linear-gradient(180deg,rgba(7,12,22,.05),rgba(7,12,22,.52)),url("'+pub('wasl-covers',path)+'")':'linear-gradient(125deg,#172b48 0%,#304d78 42%,#111827 100%)';};
-    paintCover(u.cover_url);hero.append(cover);
-    const identity=el('div','public-profile-identity ig-profile-identity');
-    const profileAvatar=avatar(u,104);profileAvatar.classList.add('ig-profile-avatar');identity.append(profileAvatar);
-    const stats=el('div','ig-profile-stats');
-    const followersStat=el('div','ig-profile-stat');const followersNum=el('b','','—');followersStat.append(followersNum,el('span','','متابع'));
-    const followingStat=el('div','ig-profile-stat');const followingNum=el('b','','—');followingStat.append(followingNum,el('span','','يتابع'));
-    stats.append(followersStat,followingStat);identity.append(stats);hero.append(identity);sh.append(hero);
-    if(FOLLOW_OK)followStats(u.id).then(st=>{if(!st||!sh.isConnected)return;followersNum.textContent=nfmt(st.followers);followingNum.textContent=nfmt(st.following);}).catch(()=>{});
-    const details=el('div','pcard public-profile-details ig-profile-details');details.append(el('div','mut','جارٍ تحميل الملف الشخصي…'));sh.append(details);
-    const actions=el('div','public-profile-actions');sh.append(actions);
-    if(u.id!==me.id){
-      const msg=el('button','btn','مراسلة');msg.type='button';msg.onclick=()=>{leaveProfile(false);startWith(u);};actions.append(msg);
-      const contact=el('button','btn sec','إضافة إلى جهات الاتصال');contact.type='button';actions.append(contact);
-      contact.onclick=async()=>{contact.disabled=true;await contactToggle(u);const {data}=await sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`);const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';contact.disabled=false;};
-      const follow=el('button','btn sec','متابعة');follow.type='button';actions.append(follow);
-      if(FOLLOW_OK){
-        let followState=null, followStatsPromise=followStats(u.id);
-        follow.onclick=async()=>{
-          if(follow.disabled)return;
-          follow.disabled=true;follow.textContent='جارٍ التنفيذ…';
-          try{
-            if(!followState)followState=await followStatsPromise;
-            if(!followState){toast('تعذّر تحميل حالة المتابعة. حاول مرة ثانية.','err');follow.textContent='متابعة';return;}
-            const next=!followState.iFollow, ok=await followAction(u.id,next);
-            if(ok){followState.iFollow=next;followState.followers+=next?1:-1;follow.textContent=next?'إلغاء المتابعة':'متابعة';}
-            else follow.textContent=followState.iFollow?'إلغاء المتابعة':'متابعة';
-          }catch(e){toast(fe(e),'err');follow.textContent=followState?.iFollow?'إلغاء المتابعة':'متابعة';}
-          finally{follow.disabled=false;}
-        };
-        followStatsPromise.then(st=>{if(!st||!follow.isConnected)return;followState=st;follow.textContent=st.iFollow?'إلغاء المتابعة':st.followsMe?'متابعة بالمقابل':'متابعة';}).catch(()=>{});
-      }
-      sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`).then(({data})=>{if(!contact.isConnected)return;const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';});
-    }
-    sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,cover_url,is_verified,friend_id,bio,website_url,location_text').eq('id',u.id).maybeSingle().then(({data,error})=>{
-      if(!sh.isConnected)return;details.replaceChildren();
-      if(error||!data){details.append(el('div','mut','تعذّر تحميل معلومات هذا الحساب حالياً.'));return;}
-      u={...u,...data};paintCover(u.cover_url);profileAvatar.replaceWith(avatar(u,104));const avatarNode=identity.querySelector('.av');if(avatarNode)avatarNode.classList.add('ig-profile-avatar');
-      const identityName=el('div','ig-profile-name-row');identityName.append(nameNode(dispName(u),u.is_verified));details.append(identityName);const roleLine=el('div','public-admin-line');details.append(roleLine);sb.from('wasl_admin_roles').select('role').eq('user_id',u.id).maybeSingle().then(({data})=>{if(data&&details.isConnected)roleLine.append(adminBadge());else roleLine.remove();}).catch(()=>roleLine.remove());details.append(el('div','pv ig-profile-username',publicIdentifier(u)));
-      if(u.bio)details.append(el('p','ig-profile-bio',u.bio));else details.append(el('div','mut','لا توجد نبذة تعريفية.'));
-      if(u.location_text)details.append(el('div','profile-meta ig-profile-meta','📍 '+u.location_text));
-      if(u.website_url){const link=el('a','profile-link ig-profile-link','زيارة الموقع ↗');link.href=u.website_url;link.target='_blank';link.rel='noopener noreferrer';details.append(link);}
-    }).catch(()=>{if(sh.isConnected)details.replaceChildren(el('div','mut','تعذّر تحميل الملف الشخصي.'));});
+    const page=el('div','pf-page public-profile-page');
+    const pfx=el('div','pfx public-profile-view');
+    const cover=el('div','pfx-cover');
+    if(u.cover_url)cover.style.backgroundImage='linear-gradient(180deg,rgba(7,5,30,.05),rgba(7,5,30,.35)),url("'+pub('wasl-covers',u.cover_url)+'")';
+    const top=el('div','pfx-top');
+    const back=el('button','pfx-cbtn');back.type='button';back.setAttribute('aria-label','رجوع');back.append(ic('chev'));back.onclick=()=>leaveProfile(false);
+    top.append(el('span'),back);cover.append(top);
+    const head=el('div','pfx-head');
+    const actions=el('div','pfx-actions');
+    const share=el('button','pfx-share');share.type='button';share.setAttribute('aria-label','مشاركة الملف');share.append(ic('share-2'));
+    share.onclick=async()=>{const url=location.href;try{if(navigator.share)await navigator.share({title:'ملف على وَصْل',text:'تابع هذا الحساب على وَصْل: '+publicIdentifier(u),url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText('تابع هذا الحساب على وَصْل: '+publicIdentifier(u)+'\n'+url);toast('تم نسخ رابط الملف','ok');}}catch(e){if(e?.name!=='AbortError')toast('تعذّرت المشاركة','err');}};
+    actions.append(share);
+    const avw=el('div','pfx-avwrap'),ring=el('div','pfx-ring');ring.append(avatar(u,118));avw.append(ring);
+    if(u.is_verified){const vb=el('span','pfx-vb');vb.append(ic('check'));avw.append(vb);}
+    head.append(actions,avw);
+    const info=el('div','pfx-info');info.append(el('div','pfx-status','ملف شخصي على وَصْل'));
+    const identity=el('div','pfx-identity-glow'),nm=el('div','pfx-name');nm.append(el('span','',u.display_name||publicIdentifier(u)));if(u.is_verified)nm.append(el('i','vb'));identity.append(nm);
+    const roleLine=el('div','pfx-admin-line');identity.append(roleLine);
+    sb.from('wasl_admin_roles').select('role').eq('user_id',u.id).maybeSingle().then(({data})=>{if(data&&roleLine.isConnected)roleLine.append(adminBadge());else roleLine.remove();}).catch(()=>roleLine.remove());
+    identity.append(el('div','pfx-handle',publicIdentifier(u)));
+    if(u.bio)identity.append(el('p','pfx-bio',u.bio));
+    info.append(identity);
+    const meta=el('div','pfx-meta');
+    if(u.location_text){const m=el('span');m.append(ic('map-pin'),document.createTextNode(u.location_text));meta.append(m);}
+    if(u.location_text&&u.website_url)meta.append(el('span','sep'));
+    if(u.website_url&&/^https:\/\//i.test(u.website_url)){const a=el('a');a.href=u.website_url;a.target='_blank';a.rel='noopener noreferrer';a.append(ic('link'),document.createTextNode(u.website_url));meta.append(a);}
+    if(meta.childNodes.length)info.append(meta);
+    const stats=el('div','pfx-stats');
+    const stat=(n,label)=>{const b=el('div','pfx-stat');b.append(el('b','',n),el('span','',label));stats.append(b);return b.querySelector('b');};
+    const followerNum=stat('—','متابعين'),followingNum=stat('—','يتابع');
+    if(FOLLOW_OK)followStats(u.id).then(st=>{if(st&&stats.isConnected){followerNum.textContent=nfmt(st.followers);followingNum.textContent=nfmt(st.following);}}).catch(()=>{});
+    const ver=el('div','pfx-ver'+(u.is_verified?'':' todo')),shield=el('span','shield');shield.append(ic('shield-check'));
+    const vt=el('div');vt.append(el('b','',u.is_verified?'مستخدم موثّق':'حساب على وَصْل'),el('small','',u.is_verified?'حساب موثّق رسمياً':'تعرّف على هذا الحساب وتواصل معه'));ver.append(shield,vt);
+    const tabs=el('div','pfx-tabs'),pane=el('div','pfx-pane');
+    const showPosts=async()=>{pane.replaceChildren(el('div','pfx-note','جارٍ تحميل المنشورات…'));const {data,error}=await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').eq('author_id',u.id).order('created_at',{ascending:false}).limit(40);if(!pane.isConnected)return;pane.replaceChildren();if(error||!data?.length){pane.append(el('div','pfx-empty',error?'المنشورات غير متاحة حالياً.':'لا توجد منشورات بعد.'));return;}data.forEach(po=>{const card=el('div','pfx-post'),hd=el('div','pfx-post-h'),who=el('div','who');who.append(el('b','',u.display_name||publicIdentifier(u)),el('small','',postTime(po.created_at)));hd.append(avatar(u,46),who);card.append(hd);if(po.body)card.append(el('p','',po.body));if(po.media_path){const im=el('img');im.loading='lazy';im.alt='صورة المنشور';im.src=pub('wasl-covers',po.media_path);im.onclick=()=>viewMedia(im.src,'image');card.append(im);}pane.append(card);});};
+    const postsTab=el('button','pfx-tab on','المنشورات');postsTab.type='button';postsTab.onclick=()=>{tabs.querySelectorAll('.pfx-tab').forEach(x=>x.classList.toggle('on',x===postsTab));showPosts();};tabs.append(postsTab);
+    const buttons=el('div','public-profile-actions');
+    const msg=el('button','btn','مراسلة');msg.type='button';msg.onclick=()=>{leaveProfile(false);startWith(u);};buttons.append(msg);
+    const contact=el('button','btn sec','إضافة إلى جهات الاتصال');contact.type='button';buttons.append(contact);
+    contact.onclick=async()=>{contact.disabled=true;await contactToggle(u);const {data}=await sb.from('wasl_contacts').select('owner_id,contact_id,status').or(`and(owner_id.eq.${me.id},contact_id.eq.${u.id}),and(owner_id.eq.${u.id},contact_id.eq.${me.id})`);const rel=(data||[]).find(x=>x.status==='accepted'||x.status==='pending');contact.textContent=rel?.status==='accepted'?'✓ ضمن جهات الاتصال':rel?.status==='pending'?'الطلب قيد الانتظار':'إضافة إلى جهات الاتصال';contact.disabled=false;};
+    const follow=el('button','btn sec','متابعة');follow.type='button';buttons.append(follow);
+    if(FOLLOW_OK){followStats(u.id).then(st=>{if(st&&follow.isConnected)follow.textContent=st.iFollow?'إلغاء المتابعة':st.followsMe?'متابعة بالمقابل':'متابعة';});follow.onclick=async()=>{follow.disabled=true;const st=await followStats(u.id);const ok=await followAction(u.id,!st?.iFollow);if(ok)follow.textContent=st?.iFollow?'متابعة':'إلغاء المتابعة';follow.disabled=false;};}
+    pfx.append(cover,head,info,stats,ver,tabs,pane,buttons);page.append(pfx);sh.append(page);showPosts();
   },true);
   profileOverlay=overlays[overlays.length-1];
   if(profileOverlay){profileOverlay.classList.add('public-profile-overlay');profileOverlay._waslLeave=leaveProfile;history.pushState({...history.state,waslProfile:true},'');}
@@ -4685,6 +4678,20 @@ $('forgotpw').onclick = openPasswordReset;
 }
 </style>
 
+<style id="wasl-public-profile-same-layout-v225">
+.public-profile-overlay .public-profile-sheet{width:100%;max-width:760px;height:100%;max-height:100%;overflow:auto;padding:0 16px calc(18px + var(--safe-b));background:var(--bg)!important}
+.public-profile-page,.public-profile-view{width:100%;min-width:0}
+.public-profile-view .pfx-cover{background-size:cover;background-position:center}
+.public-profile-view .pfx-head{position:relative}
+.public-profile-view .pfx-info,.public-profile-view .pfx-stats,.public-profile-view .pfx-ver,.public-profile-view .pfx-tabs,.public-profile-view .pfx-pane{width:100%;box-sizing:border-box}
+.public-profile-view .pfx-admin-line:empty{display:none}
+.public-profile-view .pfx-post img{max-width:100%;height:auto;object-fit:contain}
+.public-profile-view .pfx-name,.public-profile-view .pfx-bio,.public-profile-view .pfx-handle{overflow-wrap:anywhere;word-break:break-word}
+.public-profile-view .public-profile-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 22px}
+.public-profile-view .public-profile-actions .btn{min-width:0;white-space:normal}
+@media(max-width:420px){.public-profile-overlay .public-profile-sheet{padding-inline:10px}.public-profile-view .public-profile-actions{grid-template-columns:1fr 1fr}}
+@media(min-width:700px){.public-profile-overlay{align-items:center!important;padding:22px!important}.public-profile-overlay .public-profile-sheet{height:min(88vh,850px);border-radius:24px;padding:0 22px 22px}}
+</style>
 </body>
 </html>
 
