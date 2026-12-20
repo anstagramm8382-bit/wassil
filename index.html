@@ -3,6 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* Startup safety net: never leave the user on the logo forever if app boot stalls. */
+window.setTimeout(function(){
+  var splash=document.getElementById('splash');
+  var auth=document.getElementById('auth');
+  var err=document.getElementById('err');
+  if(splash && !splash.classList.contains('hide')){
+    splash.classList.add('hide');
+    if(auth) auth.classList.remove('hide');
+    if(err && !err.textContent) err.textContent='تأخر تشغيل وَصْل. تحقق من الاتصال ثم أعد تحميل الصفحة.';
+  }
+},18000);
+</script>
 <title>WASL | وَصْل</title>
 <meta name="theme-color" content="#0a1020">
 <meta name="color-scheme" content="dark">
@@ -3532,7 +3545,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.2.7';
+const WASL_APP_VERSION = '2.2.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
