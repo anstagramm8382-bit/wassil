@@ -1556,7 +1556,7 @@ function renderStoryStrip(target) {
     if(isMine&&!arr){const plus=el('span','my-story-plus','+');plus.setAttribute('aria-label','إضافة قصة');ring.append(plus);}
     else if(!isMine){const ch=[...chats.values()].find(c=>!c.is_group&&c.other===userId);if(ch&&ch.online)ring.append(el('span','online-dot'));}
     chip.append(ring);
-    if(note){const bubble=el('div','note-bubble'+(isMine?' mine':''),(note.emoji?note.emoji+' ':'')+note.note);const noteTime=el('small','note-time',listTime(note.created_at));bubble.append(noteTime);bubble.title='نُشرت الملاحظة: '+new Date(note.created_at).toLocaleString('ar-IQ');bubble.onclick=e=>{e.stopPropagation();isMine?editMyNote():previewNote(userId);};ring.append(bubble);}
+    if(note){const stamp=new Date(note.created_at).toLocaleString('ar-IQ',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});const bubble=el('div','note-bubble'+(isMine?' mine':''),(note.emoji?note.emoji+' ':'')+note.note);const noteTime=el('small','note-time','نُشرت '+stamp);bubble.append(noteTime);bubble.title='نُشرت الملاحظة: '+stamp;bubble.onclick=e=>{e.stopPropagation();isMine?editMyNote():previewNote(userId);};ring.append(bubble);}
     chip.append(el('div','story-label',isMine?(arr?'قصتي':'إضافة قصة'):dispName(u)));
     const latestTime=arr?.[arr.length-1]?.created_at||note?.created_at;
     if(latestTime)chip.append(el('small','story-time',listTime(latestTime)));
@@ -2374,7 +2374,7 @@ function buildPublicProfileHeader(u, leaveProfile) {
   const isSelf=!!(me&&u.id===me.id);
   const head=el('div','pfx-head'),actions=el('div','pfx-actions'),message=el('button','pfx-edit');message.type='button';message.classList.add('hide');message.append(ic('message-circle'),el('span','','مراسلة'));message.onclick=()=>{leaveProfile(false);startWith(u);};
   const share=el('button','pfx-share');share.type='button';share.setAttribute('aria-label','مشاركة الملف');share.append(ic('share-2'));share.onclick=async()=>{try{const url=waslProfileLink(u);if(navigator.share)await navigator.share({title:'ملف على وَصْل',text:'تابع هذا الحساب على وَصْل: '+visibleId,url});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText('تابع هذا الحساب على وَصْل: '+visibleId+'\n'+url);toast('تم نسخ رابط الملف','ok');}}catch(e){if(e?.name!=='AbortError')toast('تعذّرت المشاركة','err');}};actions.append(message,share);
-  const avw=el('div','pfx-avwrap'),ring=el('div','pfx-ring');ring.append(avatar(u,118));avw.append(ring);if(u.is_verified){const vb=el('span','pfx-vb');vb.append(ic('check'));avw.append(vb);}head.append(actions,avw);
+  const avw=el('div','pfx-avwrap'),ring=el('div','pfx-ring');ring.append(avatar(u,118));avw.append(ring);head.append(actions,avw);
   const info=el('div','pfx-info');const statusEl=el('div','pfx-status','ملف شخصي على وَصْل');info.append(statusEl);
   const identity=el('div','pfx-identity-glow'),nm=el('div','pfx-name');nm.append(el('span','',u.display_name||visibleId));if(u.is_verified)nm.append(el('i','vb'));identity.append(nm);
   identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));info.append(identity);
@@ -2743,12 +2743,12 @@ async function editMyNote() {
   const now=new Date();
   const {error}=await sb.from('wasl_notes').upsert({user_id:me.id,note,emoji:(v.emoji||'').trim()||null,created_at:now.toISOString(),expires_at:new Date(now.getTime()+24*60*60*1000).toISOString()},{onConflict:'user_id'});
   if(error)return toast(fe(error),'err');
-  toast('تم نشر ملاحظتك لمدة 24 ساعة','ok');await loadNotes(true);renderLists();
+  toast('تم نشر ملاحظتك لمدة 24 ساعة','ok');await loadNotes(true);renderLists();if(nav==='prof')renderProfile();
 }
 async function deleteMyNote() {
   const {error}=await sb.from('wasl_notes').delete().eq('user_id',me.id);
   if(error)return toast(fe(error),'err');
-  WASL_NOTES.delete(me.id);waslNotesLoadedAt=Date.now();toast('تم حذف ملاحظتك','ok');renderLists();
+  WASL_NOTES.delete(me.id);waslNotesLoadedAt=Date.now();toast('تم حذف ملاحظتك','ok');renderLists();if(nav==='prof')renderProfile();
 }
 function previewNote(userId) {
   const n=WASL_NOTES.get(userId);if(!n)return;
@@ -2757,7 +2757,8 @@ function previewNote(userId) {
     sh.append(el('h3','','ملاحظة '+dispName(u)));
     const b=el('div','note-preview',((n.emoji||'💭')+' '+n.note));
     b.style.cssText='padding:18px 14px;margin:14px 0;border-radius:18px;background:#202938!important;color:#fff!important;opacity:1!important;font-size:17px;text-align:center;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere';
-    sh.append(b,el('div','pv','تنتهي بعد 24 ساعة من نشرها'));
+    const stamp=new Date(n.created_at).toLocaleString('ar-IQ',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    sh.append(b,el('div','pv','وقت النشر: '+stamp),el('div','pv','تنتهي بعد 24 ساعة من نشرها'));
     const actions=el('div','acts');
     const closeBtn=el('button','btn sec','إغلاق');closeBtn.type='button';closeBtn.onclick=close;
     const replyBtn=el('button','btn','رد على الملاحظة');replyBtn.type='button';
@@ -2781,7 +2782,7 @@ async function loadStories() {
     getAcceptedContactIds(),
     sb.from('wasl_stories').select('*').or('moderation_status.eq.approved,user_id.eq.' + me.id).gt('expires_at', new Date().toISOString()).order('created_at')
   ]);
-  loadNotes(false, contactIds).catch(e => console.warn('WASL notes background load:', e?.message || e));
+  await loadNotes(false, contactIds);
   const { data, error } = storyResult;
   if (error) { renderStories(error); return; }
   // Private/contact-only stories are visible only to accepted contacts. Public stories remain public.
@@ -2821,7 +2822,7 @@ async function loadStories() {
     storyStat.set(story.id, story.moderation_status);
   });
   SG = [...by.values()].sort((a, b) => (b[0].user_id === me.id) - (a[0].user_id === me.id) || new Date(b[b.length - 1].created_at) - new Date(a[a.length - 1].created_at));
-  renderStories(); renderLists();
+  renderStories(); renderLists(); if(nav==='prof')renderProfile();
 }
 function renderStories(err) {
   const p = $('p-stories'); p.replaceChildren();
@@ -4400,7 +4401,17 @@ function buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleI
   const share = el('button', 'pfx-share'); share.type = 'button'; share.setAttribute('aria-label', 'مشاركة الملف'); share.append(ic('share-2')); share.onclick = shareProfile;
   actions.append(edit, share);
   const avw = el('div', 'pfx-avwrap'), ring = el('div', 'pfx-ring'); ring.append(avatar(prof, 118)); avw.append(ring);
-  if (prof.is_verified) { const vb = el('span', 'pfx-vb'); vb.append(ic('check')); avw.append(vb); }
+  avw.style.position = 'relative';
+  const ownNote = WASL_NOTES.get(me.id);
+  if (ownNote) {
+    const noteTag = el('button', 'pfx-own-note');
+    noteTag.type = 'button';
+    noteTag.style.cssText = 'position:absolute;z-index:5;top:-20px;right:50%;transform:translateX(50%);max-width:min(220px,65vw);padding:7px 11px;border:1px solid var(--pri);border-radius:13px;background:#202938;color:#fff;font:inherit;font-size:12px;line-height:1.4;box-shadow:0 5px 16px #0005;text-align:center;white-space:normal;overflow-wrap:anywhere';
+    noteTag.append(el('span', '', (ownNote.emoji ? ownNote.emoji + ' ' : '') + ownNote.note));
+    noteTag.append(el('small', '', new Date(ownNote.created_at).toLocaleString('ar-IQ', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })));
+    noteTag.onclick = () => editMyNote();
+    avw.append(noteTag);
+  }
   head.append(actions, avw);
 
   const info = el('div', 'pfx-info');
