@@ -1548,8 +1548,8 @@ async function loadChats() {
       ensureProfiles(profileIds),
       (async()=>{try{(await chunked(seenIds,60,async part=>(await sb.from('wasl_profiles').select('id,last_seen,show_last_seen').in('id',part)).data)).forEach(r=>seen.set(r.id,r));}catch(_){}})()
     ]);
-    const contactIds = new Set();
-    try { const { data: contacts } = await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`); (contacts || []).forEach(x => contactIds.add(x.owner_id === me.id ? x.contact_id : x.owner_id)); contactIdSet = contactIds; } catch (_) {}
+    const contactIds = new Set(); contactIdSet = contactIds;
+    try { const { data: contacts } = await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`); (contacts || []).filter(x=>x.owner_id===me.id||x.contact_id===me.id).forEach(x => contactIds.add(x.owner_id === me.id ? x.contact_id : x.owner_id)); contactIdSet = contactIds; } catch (_) {}
     const next = new Map();
     // لا تعرض المحادثات المباشرة الفارغة التي أُنشئت بمجرد فتح ملف مستخدم؛ اعرض فقط محادثة فيها رسالة فعلية. المجموعات تبقى ظاهرة حتى قبل أول رسالة.
     const activeRows = rows.filter(r => !!r.wasl_conversations.is_group || lastOf.has(r.conversation_id));
