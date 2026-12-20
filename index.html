@@ -3531,7 +3531,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.2.0';;
+const WASL_APP_VERSION = '2.2.2';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3674,7 +3674,27 @@ window.addEventListener('focus', waslCheckForUpdate);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) waslCheckForUpdate(); });
 setInterval(waslCheckForUpdate, 90000);
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      if (worker) worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) worker.postMessage({ type: 'SKIP_WAITING' });
+      });
+    });
+  }).catch(() => {});
+  let waslControllerReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (waslControllerReloaded) return;
+    waslControllerReloaded = true;
+    const key = 'wasl-sw-controller-reload-222';
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, '1');
+      location.reload();
+    }
+  });
+}
 setOnline(); syncSend();
 (async () => { let ok = false, bootError = null; try { ok = await boot(); } catch (e) { bootError = e; console.warn('boot', e && e.message); } if (!ok) { $('splash').classList.add('hide'); $('auth').classList.remove('hide'); if (bootError) $('err').textContent = fe(bootError); } else { processScheduledMessages(); setTimeout(() => { try { maybeShowSuggestions(); } catch (_) {} }, 2500); setInterval(processScheduledMessages,15000); } })();
 
