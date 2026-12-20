@@ -3428,7 +3428,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.1.3';;
+const WASL_APP_VERSION = '2.1.4';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4240,6 +4240,74 @@ $('forgotpw').onclick = openPasswordReset;
  #app #side #p-chats .item,#app #side #p-groups .item{min-height:45px!important;padding:3px 7px!important}
  #app #side #p-chats .item .av,#app #side #p-groups .item .av{width:35px!important;height:35px!important;min-width:35px!important}
  #app #side #p-prof .pfx-ver{margin:6px 10px 2px!important;width:calc(100% - 20px)!important;padding:6px 9px!important}
+}
+</style>
+
+
+<style id="wasl-telegram-214">
+/* Telegram-inspired balanced conversation list */
+#app #side #p-chats .item,
+#app #side #p-groups .item{
+  min-height:66px!important;
+  padding:7px 12px!important;
+  gap:10px!important;
+  border-radius:0!important;
+}
+#app #side #p-chats .item .av,
+#app #side #p-groups .item .av{
+  width:48px!important;height:48px!important;min-width:48px!important;
+  font-size:17px!important;border-width:1.5px!important;
+}
+#app #side #p-chats .item .av .dot,
+#app #side #p-groups .item .av .dot{
+  width:11px!important;height:11px!important;border-width:2px!important;
+}
+#app #side #p-chats .item .mid,
+#app #side #p-groups .item .mid{
+  min-width:0!important;gap:3px!important;justify-content:center!important;
+}
+#app #side #p-chats .item .row1,
+#app #side #p-groups .item .row1{
+  min-height:21px!important;gap:6px!important;align-items:center!important;
+}
+#app #side #p-chats .item .row2,
+#app #side #p-groups .item .row2{
+  min-height:20px!important;gap:6px!important;align-items:center!important;
+}
+#app #side #p-chats .item .nm,
+#app #side #p-groups .item .nm{
+  font-size:15px!important;font-weight:750!important;line-height:1.25!important;gap:4px!important;
+}
+#app #side #p-chats .item .nm .vb,
+#app #side #p-groups .item .nm .vb{width:14px!important;height:14px!important}
+#app #side #p-chats .item .tm,
+#app #side #p-groups .item .tm{
+  font-size:10.5px!important;line-height:1.2!important;white-space:nowrap!important;
+}
+#app #side #p-chats .item .pv,
+#app #side #p-groups .item .pv{
+  font-size:12.5px!important;line-height:1.3!important;
+}
+#app #side #p-chats .item .pill,
+#app #side #p-groups .item .pill{
+  min-width:19px!important;height:19px!important;padding:0 5px!important;
+  font-size:10px!important;border-radius:10px!important;
+}
+#app #side #p-chats .item .fold-btn,
+#app #side #p-groups .item .fold-btn{
+  width:25px!important;height:25px!important;min-width:25px!important;
+}
+#app #side #p-chats .item:after,
+#app #side #p-groups .item:after{inset-inline-start:70px!important}
+@media(max-width:420px){
+ #app #side #p-chats .item,#app #side #p-groups .item{
+  min-height:63px!important;padding:6px 10px!important;gap:9px!important;
+ }
+ #app #side #p-chats .item .av,#app #side #p-groups .item .av{
+  width:46px!important;height:46px!important;min-width:46px!important;
+ }
+ #app #side #p-chats .item .nm,#app #side #p-groups .item .nm{font-size:14.5px!important}
+ #app #side #p-chats .item .pv,#app #side #p-groups .item .pv{font-size:12px!important}
 }
 </style>
 
