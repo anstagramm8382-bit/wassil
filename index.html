@@ -2039,8 +2039,12 @@ async function renderReels() {
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
   const mediaItems = (data || []).filter(x => /\.(mp4|webm|mov|jpe?g|png|webp|gif|avif)$/i.test(x.media_path || '')).slice(0, 40);
   if (!mediaItems.length) { list.append(el('div', 'pfx-empty', 'ماكو صور أو فيديوهات حالياً. انشر صورة أو فيديو من الصفحة الرئيسية وراح يظهر هنا.')); return; }
-  const missing = [...new Set(mediaItems.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
-  if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
+  const reelAuthorIds = [...new Set(mediaItems.map(x => x.author_id))].filter(id => id !== me.id);
+  if (reelAuthorIds.length) {
+    const { data: ps, error: profileError } = await sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', reelAuthorIds);
+    if (profileError) console.warn('WASL reel profile badges:', profileError);
+    (ps || []).forEach(x => PP.set(x.id, { ...(PP.get(x.id)||{}), ...x, is_verified: x.is_verified === true }));
+  }
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   await loadStaffIds(mediaItems.map(x => x.author_id)); await loadSocial(mediaItems.map(x => x.id));
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
@@ -2066,7 +2070,7 @@ async function renderReels() {
     }
     const shade = el('div','reel-shade'); card.append(shade);
     const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
-    const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, el('b', '', dispName(u)));
+    const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, nameNode(dispName(u), u.is_verified === true));
     if (isStaffId(u.id)) owner.append(adminBadge());
     overlay.append(owner);
     if (po.body) overlay.append(el('p', 'reel-caption', po.body));
@@ -4078,7 +4082,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.5';
+const WASL_APP_VERSION = '2.12.6';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
