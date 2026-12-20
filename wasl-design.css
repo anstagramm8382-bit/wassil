@@ -15,14 +15,14 @@ html[data-wtheme="wasl"] body,html[data-wtheme="wasl"] #app{background:#0a0722}
 html[data-wtheme="wasl"] #side{background:var(--d-skyline) bottom center/100% auto no-repeat,radial-gradient(520px 380px at 80% 2%,#7c3aed40,transparent 66%),radial-gradient(540px 420px at 2% 98%,#5b2fd633,transparent 66%),linear-gradient(180deg,#130b36,#0a0722)!important}
 
 /* ───────── الشريط العلوي ───────── */
-#app #side .topbar{background:transparent!important;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:calc(4px + var(--safe-t)) 16px 4px;gap:8px;position:relative;z-index:3}
-#app #side .topbar .ibtn{width:44px;height:44px;color:var(--tx)}
-#app #side .topbar .ibtn .ic{width:27px;height:27px}
+#app #side .topbar{background:transparent!important;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;padding:var(--safe-t) 16px 2px;gap:6px;position:relative;z-index:3}
+#app #side .topbar .ibtn{width:40px;height:40px;color:var(--tx)}
+#app #side .topbar .ibtn .ic{width:24px;height:24px}
 #app #side .topbar #crownBtn{color:var(--vio);filter:drop-shadow(0 0 8px color-mix(in srgb,var(--pri) 80%,transparent))}
 #app #side .topbar #crownBtn .ic{fill:color-mix(in srgb,var(--pri) 45%,transparent)}
-#app #side .brand{gap:10px;font-size:30px;font-weight:800;line-height:1.05;letter-spacing:0}
-#app #side .brand img{width:44px;height:44px;border-radius:0;background:none;object-fit:contain;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--pri) 70%,transparent))}
-#app #side .brand small{font-size:15px;letter-spacing:8px;color:var(--tx);opacity:.9;margin-top:2px;font-weight:600;padding-inline-start:4px}
+#app #side .brand{gap:8px;font-size:25px;font-weight:800;line-height:1.05;letter-spacing:0}
+#app #side .brand img{width:38px;height:38px;border-radius:0;background:none;object-fit:contain;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--pri) 70%,transparent))}
+#app #side .brand small{font-size:12px;letter-spacing:6px;color:var(--tx);opacity:.9;margin-top:2px;font-weight:600;padding-inline-start:4px}
 #app #side .brand>div{text-align:start}
 #app #side .searchbar{background:transparent!important;border:0;padding:4px 16px 8px}
 #app #side .searchbar input{background:var(--d-card);border:1px solid var(--line);border-radius:18px;padding:13px 16px}
@@ -35,7 +35,7 @@ html[data-wtheme="wasl"] #side{background:var(--d-skyline) bottom center/100% au
 #app #side.nonhome .tabs{display:none!important}
 
 /* ───────── القصص ───────── */
-#app #side .story-strip{border:0;padding:4px 14px 14px;gap:14px}
+#app #side .story-strip{border:0;padding:76px 14px 14px;margin-top:-72px;gap:14px}
 #app #side .story-chip{flex:0 0 74px;width:74px}
 #app #side .story-chip .ring{width:70px;height:70px;padding:3px;margin:0 auto 7px;background:linear-gradient(135deg,#3b82f6,#8b5cf6 55%,#d946ef);box-shadow:0 0 16px color-mix(in srgb,var(--pri) 55%,transparent);display:grid;place-items:center;position:relative}
 #app #side .story-chip.seen .ring{background:linear-gradient(135deg,#4b4585,#6b5fb3);box-shadow:none}
