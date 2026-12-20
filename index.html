@@ -3048,9 +3048,28 @@ async function groupInfo(c) {
       };sh.append(a);
     }
     const lv=el('button','btn bad','مغادرة المجموعة');lv.type='button';lv.style.marginTop='10px';
-    lv.onclick=async()=>{const v=await ask({title:'مغادرة المجموعة؟',ok:'مغادرة',danger:true});if(!v)return;
-      const {error:e}=await sb.from('wasl_members').delete().eq('conversation_id',c.id).eq('user_id',me.id);
-      if(e)return toast(fe(e),'err');close();if(history.state&&history.state.chat)history.back();else closeChat();toast('غادرت المجموعة','ok');loadChats();
+    lv.onclick=async()=>{
+      const v=await ask({title:'مغادرة المجموعة؟',ok:'مغادرة',danger:true});if(!v)return;
+      lv.disabled=true;lv.textContent='جارٍ تسجيل المغادرة…';
+      try {
+        // اطلب الصفوف المحذوفة حتى لا نعرض نجاحاً إذا لم تُحذف عضوية المستخدم فعلياً.
+        const {data:removed,error:e}=await sb.from('wasl_members').delete()
+          .eq('conversation_id',c.id).eq('user_id',me.id).select('conversation_id');
+        if(e)throw e;
+        if(!removed||!removed.length)throw new Error('لم تُحذف عضويتك من المجموعة؛ قد تكون صلاحية المغادرة مرفوضة أو أنك لست عضواً فيها.');
+        // أزل المجموعة فوراً من الواجهة الحالية، ثم أعد جلب القائمة من قاعدة البيانات.
+        chats.delete(c.id);selectedChatIds.delete(c.id);
+        close();
+        if(cur&&cur.id===c.id)closeChat();
+        if(history.state&&history.state.chat)history.back();
+        renderLists();renderPills();
+        await loadChats();
+        if(chats.has(c.id))throw new Error('تم تنفيذ طلب المغادرة لكن المجموعة ما زالت تظهر ضمن عضويات حسابك. أعد تحميل التطبيق أو تواصل مع الإدارة.');
+        toast('غادرت المجموعة، وتمت إزالتها من قائمتك','ok');
+      } catch(e) {
+        toast('تعذّرت مغادرة المجموعة: '+fe(e),'err');
+        lv.disabled=false;lv.textContent='مغادرة المجموعة';
+      }
     };sh.append(lv);
   });
 }
