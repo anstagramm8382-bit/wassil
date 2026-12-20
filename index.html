@@ -374,6 +374,26 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 .tobottom svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .tobottom .cnt{position:absolute;top:-8px;inset-inline-end:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--pri);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;padding:0 5px}
 </style>
+<style id="wasl-onboarding-style">
+.wasl-onboard{direction:rtl;text-align:right}
+.wasl-onboard .wo-hero{padding:18px 16px;border-radius:19px;background:radial-gradient(circle at 85% 0,#25c4d333,transparent 58%),linear-gradient(135deg,#18283b,#20213b);border:1px solid #ffffff18;margin-bottom:14px}
+.wasl-onboard .wo-mark{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pri),var(--vio));font-size:25px;font-weight:900;margin-bottom:10px}
+.wasl-onboard h3{margin:0 0 5px;font-size:20px}
+.wasl-onboard .wo-sub{margin:0;color:var(--mut);font-size:13px;line-height:1.7}
+.wasl-onboard .wo-progress{height:8px;border-radius:9px;background:#ffffff16;overflow:hidden;margin:12px 0 5px}
+.wasl-onboard .wo-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pri),var(--vio));border-radius:9px;transition:width .25s}
+.wasl-onboard .wo-count{font-size:12px;color:var(--mut)}
+.wasl-onboard .wo-steps{display:grid;gap:8px;margin:12px 0}
+.wasl-onboard .wo-step{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:#ffffff06}
+.wasl-onboard .wo-step .wo-check{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);color:var(--mut);font-weight:800;flex:none}
+.wasl-onboard .wo-step.done .wo-check{background:#159b75;color:#fff}
+.wasl-onboard .wo-step .wo-copy{flex:1;min-width:0}
+.wasl-onboard .wo-step b{display:block;font-size:14px}
+.wasl-onboard .wo-step small{display:block;color:var(--mut);font-size:11px}
+.wasl-onboard .wo-actions{display:flex;gap:9px;margin-top:12px}
+.wasl-onboard .wo-actions>*{flex:1}
+.wasl-onboard .wo-note{font-size:11px;color:var(--mut);line-height:1.7;margin:10px 2px 0}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -898,6 +918,7 @@ async function boot() {
   const ping = () => sb.from('wasl_profiles').update({ last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
   ping(); refreshAccount(true); setInterval(() => { if (!document.hidden) { ping(); refreshAccount(); checkBan(); loadStories(); syncFollowNotifs(); syncContactNotifs(); } }, 60000);
   setTimeout(showLoginAccessSetup, 650);
+  setTimeout(() => showWASLOnboarding(), 1100);
   if (typeof waslAppLockInit === 'function') waslAppLockInit();
   return true;
 }
@@ -2295,6 +2316,42 @@ function renderProfile() {
   page.append(pfx, ec, settingsRow, settingsWrap);
   p.append(page);
 }
+
+
+// ---------- first-login profile onboarding (local per-account flag; no schema or Supabase settings changes) ----------
+function waslOnboardingKey(){return 'wasl_onboarding_seen_'+(me?.id||'');}
+function waslProfileChecklist(){
+  return [
+    {id:'avatar',label:'أضف صورة شخصية',hint:'خلّي أصدقاءك يتعرفون عليك بسهولة',done:!!prof?.avatar_url},
+    {id:'cover',label:'اختَر غلافاً لحسابك',hint:'أضف لمستك الخاصة إلى واجهة ملفك',done:!!prof?.cover_url},
+    {id:'name',label:'اكتب اسمك الظاهر',hint:'الاسم الذي سيظهر للآخرين',done:!!String(prof?.display_name||'').trim()},
+    {id:'bio',label:'أضف نبذة تعريفية',hint:'عرّف بنفسك بكلمات بسيطة',done:!!String(prof?.bio||'').trim()},
+    {id:'handle',label:'تعرّف على معرّف حسابك',hint:'معرّفك الحالي: '+(prof?.username?'@'+prof.username:'غير متوفر'),done:!!prof?.username}
+  ];
+}
+function showWASLOnboarding(force=false){
+  if(!me||!prof)return;
+  let seen=false;try{seen=localStorage.getItem(waslOnboardingKey())==='1';}catch(_){}
+  if(seen&&!force)return;
+  const steps=waslProfileChecklist(),done=steps.filter(x=>x.done).length;
+  if(!force&&done===steps.length){try{localStorage.setItem(waslOnboardingKey(),'1');}catch(_){}return;}
+  try{localStorage.setItem(waslOnboardingKey(),'1');}catch(_){}
+  modal((sh,close)=>{
+    sh.classList.add('wasl-onboard');
+    const hero=el('div','wo-hero'),mark=el('div','wo-mark','و');
+    hero.append(mark,el('h3','','أهلاً بك في وَصْل 👋'),el('p','wo-sub','خلّينا نرتّب ملفك الشخصي حتى يظهر بالشكل اللي تحبه. تقدر تكمل الخطوات هسه أو ترجع إلها بأي وقت من ملفك الشخصي.'));
+    const bar=el('div','wo-progress'),fill=el('i');fill.style.width=Math.round(done/steps.length*100)+'%';bar.append(fill);
+    const count=el('div','wo-count',done+' من '+steps.length+' خطوات مكتملة');
+    const list=el('div','wo-steps');
+    steps.forEach(x=>{const row=el('div','wo-step'+(x.done?' done':'')),check=el('span','wo-check',x.done?'✓':'•'),copy=el('span','wo-copy');copy.append(el('b','',x.label),el('small','',x.hint));row.append(check,copy);list.append(row);});
+    const primary=el('button','btn',done===steps.length?'عرض ملفي الشخصي':'إكمال الملف الشخصي');primary.type='button';
+    primary.onclick=()=>{close();setNav('prof');setTimeout(()=>{const edit=document.querySelector('#p-prof .pfx-edit');if(edit)edit.click();},180);};
+    const later=el('button','btn sec','لاحقاً');later.type='button';later.onclick=close;
+    const actions=el('div','wo-actions');actions.append(primary,later);
+    sh.append(hero,bar,count,list,actions,el('p','wo-note','ملاحظة: اسم المستخدم ومعرّف الحساب يظهران هنا للتعرّف عليهما. تغييرهما غير متاح من نموذج تعديل الملف الحالي.'));
+  },true);
+}
+window.openWASLProfileGuide=()=>showWASLOnboarding(true);
 
 async function deleteMyAccount() {
   const v = await ask({ title: 'حذف الحساب نهائياً', text: 'سيُحذف حسابك ولا يمكن استرجاعه. اكتب كلمة «حذف» وكلمة مرورك للتأكيد.', fields: [{ id: 'w', label: 'اكتب: حذف', required: true }, { id: 'p', label: 'كلمة المرور', type: 'password', required: true }], ok: 'حذف نهائي', danger: true });
