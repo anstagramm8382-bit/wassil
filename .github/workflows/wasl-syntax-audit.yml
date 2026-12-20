@@ -19,6 +19,25 @@ jobs:
             echo "Checking $f"
             node --check "$f"
           done
+      - name: Check icon sprite references
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, sys
+          failed = False
+          for html in sorted(Path('.').glob('*.html')):
+              source = html.read_text(encoding='utf-8')
+              symbols = set(re.findall(r'<symbol\\s+id=["\\']i-([^"\\']+)["\\']', source, re.I))
+              calls = set(re.findall(r'\\bic\\(\\s*["\\']([^"\\']+)["\\']', source))
+              missing = sorted(calls - symbols)
+              if missing:
+                  failed = True
+                  print(f'FAIL: {html} missing icon symbols: {", ".join(missing)}')
+              else:
+                  print(f'OK: {html} icon references')
+          if failed:
+              sys.exit(1)
+          PY
       - name: Extract and check inline JavaScript
         run: |
           python3 - <<'PY'
