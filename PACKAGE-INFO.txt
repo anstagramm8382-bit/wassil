@@ -1,0 +1,14 @@
+WASL | وَصْل — repository package information
+
+Repository: anstagramm8382-bit/wassil
+Default branch: main
+Current published frontend version: 1.8.9
+Published app: https://anstagramm8382-bit.github.io/wassil/
+Admin page: https://anstagramm8382-bit.github.io/wassil/admin.html
+
+Latest verified deployment:
+GitHub Actions run: 50528205000
+Commit: a19d88ff60f46a9cd6b6a274593652fc78e7bf9e
+Result: build, deploy, and report-build-status all completed successfully.
+
+This repository is the active WASL application source. Older package references to other repositories, branches, or Pages URLs are historical and must not be used for deployment.
