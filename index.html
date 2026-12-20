@@ -2798,7 +2798,7 @@ async function loadStories() {
   visibleStories.forEach(story => {
     if (story.user_id !== me.id) return;
     const prev = storyStat.get(story.id);
-    if (prev === 'pending' && story.moderation_status === 'approved') nnote('story-' + story.id, 'story', 'تم اعتماد قصتك', 'صارت قصتك ظاهرة للآخرين الآن.', { banner: true });
+    if (prev === 'pending' && story.moderation_status === 'approved') nnote('story-' + story.id, 'story', 'تم نشر قصتك', 'صارت قصتك ظاهرة للآخرين الآن.', { banner: true });
     storyStat.set(story.id, story.moderation_status);
   });
   SG = [...by.values()].sort((a, b) => (b[0].user_id === me.id) - (a[0].user_id === me.id) || new Date(b[b.length - 1].created_at) - new Date(a[a.length - 1].created_at));
@@ -2880,7 +2880,7 @@ async function processStoryFile(f) {
       sh.append(el('div','sec-h','',''));
       const hint=el('div','mut','حدد من يستطيع مشاهدة قصتك قبل النشر.');hint.style.margin='8px 0';sh.append(hint);
       const choices=el('div','story-audience-choices');
-      [['contacts','جهات الاتصال فقط','تظهر للأشخاص الموجودين ضمن جهات اتصالك المقبولين.'],['everyone','عامة · الجميع','تظهر لكل مستخدمي وَصْل بعد اعتمادها.']].forEach(([v,title,desc])=>{
+      [['contacts','جهات الاتصال فقط','تظهر للأشخاص الموجودين ضمن جهات اتصالك المقبولين.'],['everyone','عامة · الجميع','تظهر لكل مستخدمي وَصْل مباشرة بعد النشر.']].forEach(([v,title,desc])=>{
         const label=el('label','story-audience-option');const radio=el('input');radio.type='radio';radio.name='wasl-story-audience';radio.value=v;radio.checked=v===audience;
         radio.onchange=()=>{audience=v;choices.querySelectorAll('.story-audience-option').forEach(x=>x.classList.toggle('selected',x.contains(radio)));};
         const copy=el('span');copy.append(el('b','',title),el('small','',desc));label.append(radio,copy);if(v===audience)label.classList.add('selected');choices.append(label);
@@ -2917,7 +2917,7 @@ async function processStoryFile(f) {
     const {error}=await sb.from('wasl_stories').insert({media_path:path,media_type:isVideo?'video':'image',audience,keep_archive:archive});
     if(error)throw error;
     closeProgress();URL.revokeObjectURL(uploadPreviewUrl);
-    toast('تم رفع القصة وهي بانتظار مراجعة الإدارة قبل ظهورها للآخرين','ok');
+    toast('تم نشر قصتك وأصبحت ظاهرة حسب الجمهور الذي اخترته','ok');
     await loadStories();
   }catch(x){
     closeProgress();URL.revokeObjectURL(uploadPreviewUrl);toast(fe(x),'err');
@@ -2944,7 +2944,7 @@ async function openStory(gi, si) {
     if (url) { m.src = url; if (isV) m.play().catch(() => {}); }
     else toast('تعذّر تحميل القصة', 'err');
   }).catch(() => { if (o.isConnected) toast('تعذّر تحميل القصة', 'err'); });
-  if (s.moderation_status === 'pending' && s.user_id === me.id) bot.append(el('span', '', '⏳ قصتك بانتظار مراجعة الإدارة'));
+  if (s.moderation_status === 'pending' && s.user_id === me.id) bot.append(el('span', '', '⏳ قصتك قيد المراجعة'));
   if (s.user_id === me.id) {
     const [{data:views,count},{data:reactions}] = await Promise.all([
       sb.from('wasl_story_views').select('viewer_id,viewed_at',{count:'exact'}).eq('story_id',s.id).order('viewed_at',{ascending:false}),
