@@ -1,12 +1,20 @@
 // WASL service worker — network-first لملفات التطبيق، ولا يُخزَّن أي طلب إلى Supabase/API/Storage.
-const VERSION = 'wasl-v117-startup-timeout-221';
+const VERSION = 'wasl-v118-pwa-refresh-222';
 const SHELL = ['./', 'index.html', 'admin.html', 'config.js', 'wasl-theme.js', 'wasl-v2.css', 'wasl-tg.css', 'wasl-glass.css', 'wasl-design.css', 'dev-ali.jpg', 'wasl-admin-v2.css', 'manifest.json', 'app-version.json', 'logo.png', 'logo-96.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'favicon-32.png', 'logo.svg', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => Promise.allSettled(SHELL.map(u => c.add(u)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('wasl-') && x !== VERSION).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener('message', event => { if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(VERSION).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.open(VERSION).then(c => c.match(e.request)).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
+  const request = e.request.mode === 'navigate' ? new Request(e.request, { cache: 'no-store' }) : e.request;
+  e.respondWith(fetch(request).then(r => {
+    if (r.ok && e.request.method === 'GET') {
+      const cp = r.clone();
+      caches.open(VERSION).then(c => c.put(e.request, cp));
+    }
+    return r;
+  }).catch(() => caches.open(VERSION).then(c => c.match(e.request)).then(r => r || (e.request.mode === 'navigate' ? caches.match('index.html') : Response.error()))));
 });
 
 self.addEventListener('push', event => {
