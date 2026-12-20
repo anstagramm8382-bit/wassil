@@ -465,6 +465,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <input id="em" placeholder="المعرّف — 4 إلى 20 خانة إنكليزية أو أرقام" autocapitalize="none" autocomplete="username" maxlength="20" dir="ltr" style="text-align:start">
       <div id="availability" style="min-height:20px;font-size:13px"></div>
       <input id="pw" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password">
+      <div id="pwConfirmWrap" class="hide"><input id="pw2" type="password" placeholder="تأكيد كلمة المرور" autocomplete="new-password"></div>
       <label class="chk"><input type="checkbox" id="showpw"> إظهار كلمة المرور</label>
       <label class="chk"><input type="checkbox" id="rem" checked> تذكّرني على هذا الجهاز</label>
       <div class="err" id="err" role="alert"></div>
@@ -777,6 +778,8 @@ function setAuthMode(mode) {
   $('go').textContent = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب والدخول';
   $('authmode').textContent = mode === 'login' ? 'إنشاء حساب جديد' : 'لدي حساب — تسجيل الدخول';
   $('pw').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  $('pwConfirmWrap').classList.toggle('hide', mode !== 'register');
+  $('pw2').value = '';
   $('availability').textContent = ''; $('err').textContent = ''; $('forgotpw').classList.toggle('hide', mode !== 'login');
 }
 $('authmode').onclick = () => setAuthMode(authMode === 'login' ? 'register' : 'login');
@@ -791,8 +794,8 @@ $('em').addEventListener('input', () => {
     catch (e) { a.textContent = fe(e); a.style.color = '#ff8b8b'; }
   }, 450);
 });
-$('showpw').onchange = () => $('pw').type = $('showpw').checked ? 'text' : 'password';
-[$('em'), $('pw')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); }));
+$('showpw').onchange = () => { $('pw').type = $('showpw').checked ? 'text' : 'password'; $('pw2').type = $('showpw').checked ? 'text' : 'password'; };
+[$('em'), $('pw'), $('pw2')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') $('go').click(); }));
 function waslDeviceId() {
   try {
     let id = localStorage.getItem('wasl-device-id');
@@ -816,8 +819,9 @@ async function waslSecureLogin(username, password, client) {
 $('go').onclick = async () => {
   $('err').textContent = '';
   const id = usernameValue(), password = $('pw').value;
-  if (!(authMode === 'login' ? validLoginUsername(id) : validUsername(id))) return $('err').textContent = authMode === 'login' ? 'أدخل المعرّف 1 أو 4–20 خانة إنكليزية أو أرقاماً' : 'المعرّف يجب أن يكون 4–20 خانة إنكليزية أو أرقام فقط';
+  if (!(authMode === 'login' ? validLoginUsername(id) : validUsername(id))) return $('err').textContent = authMode === 'login' ? 'أدخل المعرّف بشكل صحيح: 4–20 خانة إنكليزية أو أرقام (أو المعرّف 1).' : 'المعرّف يجب أن يكون 4–20 خانة إنكليزية أو أرقام فقط';
   if (password.length < 8) return $('err').textContent = 'كلمة المرور 8 أحرف على الأقل';
+  if (authMode === 'register' && password !== $('pw2').value) return $('err').textContent = 'كلمتا المرور غير متطابقتين. أعد التأكد منهما.';
   $('go').disabled = true;
   try {
     if (authMode === 'register') {
