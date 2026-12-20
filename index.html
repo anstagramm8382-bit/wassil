@@ -390,7 +390,7 @@ body[data-theme="light"] .m .q{color:#334155;background:#0000000b}
 body[data-theme="light"] .pcover{background-image:linear-gradient(135deg,#3976d8,#8bb5f4)}
 body[data-theme="light"] .bnav button.on,body[data-theme="light"] .tab.on{color:var(--pri)}
 body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{background:#3976d812}
-.story-strip{display:flex;gap:14px;overflow-x:auto;padding:18px 12px 14px;border-bottom:1px solid var(--line);scrollbar-width:none}.story-strip::-webkit-scrollbar{display:none}.story-chip{flex:0 0 68px;width:68px;text-align:center;cursor:pointer;position:relative}.story-chip .ring{width:60px;height:60px;margin:0 auto 5px;display:grid;place-items:center;position:relative}.note-bubble{position:absolute;z-index:3;top:-70px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(160px,42vw);min-width:42px;padding:6px 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--tx);font-size:11px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;text-align:center;box-shadow:0 3px 10px #0003}.note-bubble{background-color:#202938!important;color:#fff!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:0 1px 2px #0008;}.note-bubble:after{content:'';position:absolute;bottom:-4px;left:50%;width:7px;height:7px;background:var(--bg2);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}.note-bubble.mine{cursor:pointer;border-color:var(--pri)}.story-chip .ring{isolation:isolate;background:transparent!important;border:0!important;padding:3px!important;overflow:visible}
+.story-strip{display:flex;gap:14px;overflow-x:auto;padding:18px 12px 14px;.story-strip.has-notes{padding-top:88px;border-bottom:1px solid var(--line);scrollbar-width:none}.story-strip::-webkit-scrollbar{display:none}.story-chip{flex:0 0 68px;width:68px;text-align:center;cursor:pointer;position:relative}.story-chip .ring{width:60px;height:60px;margin:0 auto 5px;display:grid;place-items:center;position:relative}.note-bubble{position:absolute;z-index:3;top:-70px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(160px,42vw);min-width:42px;padding:6px 9px;border:1px solid var(--line);border-radius:12px;background:var(--bg2);color:var(--tx);font-size:11px;line-height:1.45;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:normal;text-align:center;box-shadow:0 3px 10px #0003}.note-bubble{background-color:#202938!important;color:#fff!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;text-shadow:0 1px 2px #0008;}.note-bubble:after{content:'';position:absolute;bottom:-4px;left:50%;width:7px;height:7px;background:var(--bg2);border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:translateX(-50%) rotate(45deg)}.note-bubble.mine{cursor:pointer;border-color:var(--pri)}.story-chip .ring{isolation:isolate;background:transparent!important;border:0!important;padding:3px!important;overflow:visible}
 .story-chip .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,var(--pri),var(--vio),color-mix(in srgb,var(--pri) 45%,var(--vio)),var(--pri));animation:wasl-story-ring-spin 3.6s linear infinite;z-index:0}
 .story-chip .ring .av{position:relative;z-index:1;border:3px solid var(--bg)}
 .story-chip .my-story-plus{z-index:2}
@@ -1550,6 +1550,7 @@ function openStoryComposer() {
 function renderStoryStrip(target) {
   const p=$(target||'p-chats'); if(!p)return;
   const strip=el('div','story-strip');
+  if(WASL_NOTES.size)strip.classList.add('has-notes');
   const mine=SG.find(a=>a[0].user_id===me.id);
   const byUser=new Map(SG.map(a=>[a[0].user_id,a]));
   const ids=[me.id,...new Set([...WASL_NOTES.keys(),...SG.map(a=>a[0].user_id)].filter(id=>id!==me.id))];
@@ -3969,7 +3970,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.12.1';
+const WASL_APP_VERSION = '2.12.2';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
