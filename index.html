@@ -1955,28 +1955,36 @@ async function renderReels() {
   const pane = $('p-reels'); if (!pane || !me) return;
   pane.replaceChildren(el('div', 'reels-head', 'ريلز'));
   const list = el('div', 'reels-list'); pane.append(list);
-  list.append(el('div', 'pfx-note', 'جارٍ تحميل الريلز…'));
-  const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(80);
+  list.append(el('div', 'pfx-note', 'جارٍ تحميل الصور والفيديوهات…'));
+  const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(100);
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   list.replaceChildren();
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
-  const videos = (data || []).filter(x => /\.(mp4|webm|mov)$/i.test(x.media_path || '')).slice(0, 30);
-  if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر صورة أو فيديو بالصفحة الرئيسية وراح يظهر هنا.')); return; }
-  const missing = [...new Set(videos.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
+  const mediaItems = (data || []).filter(x => /\.(mp4|webm|mov|jpe?g|png|webp|gif|avif)$/i.test(x.media_path || '')).slice(0, 40);
+  if (!mediaItems.length) { list.append(el('div', 'pfx-empty', 'ماكو صور أو فيديوهات حالياً. انشر صورة أو فيديو من الصفحة الرئيسية وراح يظهر هنا.')); return; }
+  const missing = [...new Set(mediaItems.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
   if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
-  await loadStaffIds(videos.map(x => x.author_id)); await loadSocial(videos.map(x => x.id));
+  await loadStaffIds(mediaItems.map(x => x.author_id)); await loadSocial(mediaItems.map(x => x.id));
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
-  videos.forEach(po => {
+  mediaItems.forEach(po => {
     const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
     const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
-    const card = el('article', 'reel-card'), video = el('video', 'reel-player');
-    video.dataset.src = pub('wasl-covers', po.media_path); video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'none';
-    video.setAttribute('aria-label','تشغيل الريلز');
-    video.onclick = () => { if (video.paused) video.play().catch(() => {}); else video.pause(); };
-    card.append(video);
-    const hint = el('div','reel-play-hint'); hint.append(ic('play')); card.append(hint);
-    video.addEventListener('play',()=>card.classList.remove('paused')); video.addEventListener('pause',()=>card.classList.add('paused'));
+    const isVideo = /\.(mp4|webm|mov)$/i.test(po.media_path || '');
+    const card = el('article', 'reel-card');
+    const media = isVideo ? el('video', 'reel-player') : el('img', 'reel-player');
+    const mediaUrl = pub('wasl-covers', po.media_path);
+    if (isVideo) {
+      media.dataset.src = mediaUrl; media.playsInline = true; media.loop = true; media.muted = true; media.preload = 'none';
+      media.setAttribute('aria-label','تشغيل الفيديو');
+      media.onclick = () => { if (media.paused) media.play().catch(() => {}); else media.pause(); };
+      const hint = el('div','reel-play-hint'); hint.append(ic('play')); card.append(media, hint);
+      media.addEventListener('play',()=>card.classList.remove('paused')); media.addEventListener('pause',()=>card.classList.add('paused'));
+    } else {
+      media.src = mediaUrl; media.alt = po.body || 'صورة منشورة على وَصْل'; media.loading = 'lazy'; media.decoding = 'async';
+      media.setAttribute('aria-label','صورة منشورة');
+      card.append(media);
+    }
     const shade = el('div','reel-shade'); card.append(shade);
     const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
     const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, el('b', '', dispName(u)));
@@ -1988,9 +1996,9 @@ async function renderReels() {
     const like = el('button','reel-action'+(st.liked?' liked':'')); like.type='button'; like.append(ic('heart'),el('span','',String(st.likes)));
     like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');} };
     const comments = el('button','reel-action'); comments.type='button'; comments.append(ic('message-circle'),el('span','',String(st.comments))); comments.onclick=()=>openPostComments(po,u,n=>{st.comments=n;comments.lastChild.textContent=String(n);SOCIAL.set(po.id,st);});
-    const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:'ريلز وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
+    const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:isVideo?'ريلز وَصْل':'صورة على وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
     actions.append(like,comments,share);
-    if(po.author_id===me.id){const more=el('button','reel-action');more.type='button';more.append(ic('more-horizontal'),el('span','','المزيد'));more.onclick=()=>menu('الريلز',[{icon:'trash',label:'حذف الريلز',fn:async()=>{const ok=await ask({title:'حذف الريلز؟',ok:'حذف',danger:true});if(!ok)return;const {error:de}=await sb.from('wasl_posts').delete().eq('id',po.id);if(de)return toast(fe(de),'err');await sb.storage.from('wasl-covers').remove([po.media_path]).catch(()=>{});toast('تم حذف الريلز','ok');renderReels();}}]);actions.append(more);}
+    if(po.author_id===me.id){const more=el('button','reel-action');more.type='button';more.append(ic('more-horizontal'),el('span','','المزيد'));more.onclick=()=>menu(isVideo?'الريلز':'الصورة',[{icon:'trash',label:isVideo?'حذف الريلز':'حذف الصورة',fn:async()=>{const ok=await ask({title:isVideo?'حذف الريلز؟':'حذف الصورة؟',ok:'حذف',danger:true});if(!ok)return;const {error:de}=await sb.from('wasl_posts').delete().eq('id',po.id);if(de)return toast(fe(de),'err');await sb.storage.from('wasl-covers').remove([po.media_path]).catch(()=>{});toast('تم حذف الوسائط','ok');renderReels();}}]);actions.append(more);}
     card.append(actions); list.append(card);
   });
   if ('IntersectionObserver' in window) {
@@ -3918,7 +3926,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.10.0';
+const WASL_APP_VERSION = '2.11.4';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4406,9 +4414,13 @@ function buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleI
   if (ownNote) {
     const noteTag = el('button', 'pfx-own-note');
     noteTag.type = 'button';
-    noteTag.style.cssText = 'position:absolute;z-index:5;top:-20px;right:50%;transform:translateX(50%);max-width:min(220px,65vw);padding:7px 11px;border:1px solid var(--pri);border-radius:13px;background:#202938;color:#fff;font:inherit;font-size:12px;line-height:1.4;box-shadow:0 5px 16px #0005;text-align:center;white-space:normal;overflow-wrap:anywhere';
-    noteTag.append(el('span', '', (ownNote.emoji ? ownNote.emoji + ' ' : '') + ownNote.note));
-    noteTag.append(el('small', '', new Date(ownNote.created_at).toLocaleString('ar-IQ', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })));
+    noteTag.style.cssText = 'position:absolute;z-index:5;top:0;right:50%;transform:translateX(50%);width:118px;height:118px;max-width:none;box-sizing:border-box;padding:12px;border:1px solid var(--pri);border-radius:50%;background:rgba(12,20,38,.91);color:#fff;font:inherit;font-size:13px;line-height:1.45;box-shadow:0 5px 18px #0008;text-align:center;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer';
+    const noteText = el('span', '', (ownNote.emoji ? ownNote.emoji + ' ' : '') + ownNote.note);
+    noteText.style.cssText = 'display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;font-size:13px;font-weight:800;line-height:1.45';
+    const noteStamp = el('small', '', new Date(ownNote.created_at).toLocaleString('ar-IQ', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }));
+    noteStamp.style.cssText = 'font-size:9px;opacity:.82;white-space:nowrap';
+    noteTag.append(noteText, noteStamp);
+    noteTag.title = 'اضغط لتعديل ملاحظتك';
     noteTag.onclick = () => editMyNote();
     avw.append(noteTag);
   }
