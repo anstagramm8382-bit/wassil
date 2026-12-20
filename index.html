@@ -1890,7 +1890,7 @@ function feedPostNode(po, u, refresh) {
     lk.onclick = async () => {
       const was = st.liked; st.liked = !was; st.likes += was ? -1 : 1; lk.classList.toggle('on', st.liked); lc.textContent = String(st.likes); SOCIAL.set(po.id, st);
       const { error } = was ? await sb.from('wasl_post_likes').delete().eq('post_id', po.id).eq('user_id', me.id) : await sb.from('wasl_post_likes').insert({ post_id: po.id });
-      if (error && !(error.code === '23505')) { st.liked = was; st.likes += was ? 1 : -1; lk.classList.toggle('on', st.liked); lc.textContent = String(st.likes); toast(fe(error), 'err'); }
+      if (error && !(error.code === '23505')) { st.liked = was; st.likes += was ? 1 : -1; lk.classList.toggle('on', st.liked); lc.textContent = String(st.likes); toast(fe(error), 'err'); } else if (!was && po.author_id !== me.id) { try { await waslPushInvoke({ action: 'send-post-like', post_id: po.id }); } catch (e) { console.warn('WASL post-like notification:', e?.message || e); } }
     };
     if (postMedia) postMedia.addEventListener('dblclick', event => { event.preventDefault(); clearTimeout(imageTapTimer); if (!st.liked) lk.click(); const heart = el('div','wf-double-like','♥'); heart.style.cssText='position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);font-size:76px;color:#ff3158;text-shadow:0 4px 24px #0009;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; d.style.position='relative'; d.append(heart); setTimeout(()=>heart.remove(),800); });
     const cm = el('button', 'wf-act'); cm.type = 'button'; cm.setAttribute('aria-label', 'تعليقات');
@@ -2003,7 +2003,7 @@ async function renderReels() {
     card.append(overlay);
     const actions = el('div','reel-actions');
     const like = el('button','reel-action'+(st.liked?' liked':'')); like.type='button'; like.append(ic('heart'),el('span','',String(st.likes)));
-    like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');} };
+    like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');}else if(!was&&po.author_id!==me.id){try{await waslPushInvoke({action:'send-post-like',post_id:po.id});}catch(e){console.warn('WASL reel-like notification:',e?.message||e);}} };
     media.addEventListener('dblclick', event => { event.preventDefault(); if (!st.liked) like.click(); const heart=el('div','reel-double-heart','♥'); heart.style.cssText='position:absolute;z-index:9;left:50%;top:45%;transform:translate(-50%,-50%);font-size:92px;color:#ff3158;text-shadow:0 4px 26px #000a;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; card.append(heart); setTimeout(()=>heart.remove(),800); });
     const comments = el('button','reel-action'); comments.type='button'; comments.append(ic('message-circle'),el('span','',String(st.comments))); comments.onclick=()=>openPostComments(po,u,n=>{st.comments=n;comments.lastChild.textContent=String(n);SOCIAL.set(po.id,st);});
     const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:isVideo?'ريلز وَصْل':'صورة على وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
@@ -2059,10 +2059,38 @@ $('menuBtn').onclick = () => menu('المزيد', [
 let NOTIF = [], NSET = { banner: true, sound: true, vibrate: true }, nfilter = 'all', statsCache = null;
 const pendingOwn = new Set(), storyStat = new Map();
 const nkey = k => 'wasl_' + k + '_' + (me ? me.id : '');
+async function syncSocialActivityNotifs(showAlert = false) {
+  if (!me) return;
+  try {
+    const { data, error } = await sb.from('wasl_notifications')
+      .select('id,actor_id,type,entity_id,title,body,created_at,read_at')
+      .eq('recipient_id', me.id).order('created_at', { ascending: false }).limit(80);
+    if (error) { console.warn('WASL activity notifications:', error.message); return; }
+    const rows = data || [];
+    await ensureProfiles([...new Set(rows.map(x => x.actor_id).filter(Boolean))]);
+    let changed = false;
+    for (const row of rows) {
+      const id = 'social-' + row.id;
+      let item = NOTIF.find(x => x.id === id);
+      const ts = Date.parse(row.created_at) || Date.now();
+      if (!item) {
+        item = { id, dbid: row.id, type: 'sys', tone: row.type === 'post_like' ? 'like' : 'follow', title: row.title, body: row.body, ts, read: !!row.read_at, actor: row.actor_id, entity: row.entity_id };
+        NOTIF.push(item); changed = true;
+        if (showAlert && !item.read) {
+          showBanner({ title: item.title, body: item.body, tone: 'ok', onTap: () => setNav('notif') });
+          ding(); buzz();
+        }
+      } else if (row.read_at && !item.read) { item.read = true; changed = true; }
+    }
+    if (changed) { NOTIF.sort((a,b)=>b.ts-a.ts); NOTIF=NOTIF.slice(0,80); nsave(); }
+  } catch (e) { console.warn('WASL social notification sync:', e?.message || e); }
+}
 function nload() {
   try { NOTIF = JSON.parse(localStorage.getItem(nkey('notif')) || '[]'); } catch (_) { NOTIF = []; }
   try { NSET = { ...NSET, ...JSON.parse(localStorage.getItem(nkey('nset')) || '{}') }; } catch (_) {}
   startChatReminderChecks();
+  syncSocialActivityNotifs(false);
+  if (!window.__waslSocialNotifTimer) window.__waslSocialNotifTimer = setInterval(() => { if (me && !document.hidden) syncSocialActivityNotifs(nav === 'notif'); }, 30000);
 }
 async function addFollowNotification(row, showAlert = false) {
   if (!me || !row?.follower_id || row.follower_id === me.id) return false;
@@ -2130,7 +2158,7 @@ async function syncFollowNotifs() {
   } catch (e) { console.warn('WASL follow notification sync:', e?.message || e); }
 }
 function nsave() { try { localStorage.setItem(nkey('notif'), JSON.stringify(NOTIF.slice(0, 80))); } catch (_) {} renderPills(); if (nav === 'notif') renderNotif(); }
-const ICONS = { ok: 'check', warn: 'alert', ban: 'ban', removed: 'alert', story: 'image', admin: 'shield' };
+const ICONS = { ok: 'check', warn: 'alert', ban: 'ban', removed: 'alert', story: 'image', admin: 'shield', like: 'heart', follow: 'user-plus' };
 function nnote(id, tone, title, body, o = {}) {
   const ex = NOTIF.find(x => x.id === id); if (ex) return false;
   NOTIF.unshift({ id, type: 'sys', tone, title, body, ts: Date.now(), read: false }); nsave();
@@ -2302,6 +2330,7 @@ function notifSettings() {
   });
 }
 async function renderNotif() {
+  await syncSocialActivityNotifs(false);
   const p = $('p-notif'), top = p.scrollTop; p.replaceChildren();
   const unread = NOTIF.filter(x => !x.read).length;
   const hd = el('div', 'nhead'), t = el('div'); t.append(el('h2', '', 'الإشعارات'), el('small', 'mut', unread ? unread + ' غير مقروء' : 'كل شيء مقروء'));
@@ -2325,6 +2354,7 @@ async function renderNotif() {
     d.append(lead, mid, x);
     d.onclick = async () => {
       n.read = true; nsave();
+      if (n.dbid) sb.from('wasl_notifications').update({ read_at: new Date().toISOString() }).eq('id', n.dbid).eq('recipient_id', me.id).then(({error})=>{if(error)console.warn('WASL notification read:',error.message);});
       if (n.type === 'msg' && n.cid) { const c = chats.get(n.cid); if (c) { setNav('home'); openChat(c); } }
       else if (n.tone === 'story' && String(n.id||'').startsWith('friend-story-')) {
         const sid=String(n.id).slice('friend-story-'.length); await loadStories();
@@ -3939,7 +3969,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.11.9';
+const WASL_APP_VERSION = '2.12.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
