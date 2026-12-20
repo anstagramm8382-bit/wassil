@@ -457,6 +457,17 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 .wf-compose .row .btn{width:auto;padding:9px 22px;min-height:0;border-radius:14px;background:linear-gradient(135deg,#8b5cf6,#6d3df0);color:#fff}
 #p-feed .story-strip{border-bottom:0;padding-top:12px}
 #p-feed .pfx-empty,#p-feed .pfx-note{margin:18px 14px;text-align:center;color:var(--mut);padding:26px 14px;border:1px dashed color-mix(in srgb,var(--pri) 40%,transparent);border-radius:20px}
+#app #side #p-reels{padding:0 0 94px;overflow-y:auto;background:#080611}
+#app #side .reels-head{position:sticky;top:0;z-index:2;padding:14px 16px;text-align:center;font-size:18px;font-weight:900;background:#0b0718eF;backdrop-filter:blur(14px);border-bottom:1px solid #ffffff18}
+#app #side .reels-list{display:flex;flex-direction:column;gap:12px;padding:12px}
+#app #side .reel-card{position:relative;height:min(72vh,690px);min-height:420px;border-radius:22px;overflow:hidden;background:#000;border:1px solid #ffffff20;scroll-snap-align:start}
+#app #side .reel-player{width:100%;height:100%;object-fit:contain;background:#000}
+#app #side .reel-overlay{position:absolute;inset:auto 0 0;padding:58px 14px 16px;background:linear-gradient(transparent,#000b);pointer-events:none}
+#app #side .reel-owner{display:flex;align-items:center;gap:9px;color:#fff;pointer-events:auto}
+#app #side .reel-caption{color:#fff;margin:10px 0 0;white-space:pre-wrap}
+#app #side .reel-card>.ibtn{position:absolute;top:10px;left:10px;z-index:2;background:#0008;color:#fff}
+#app #side .bnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+.wf-video{object-fit:contain;background:#000}
 #app #side .bnav button{gap:4px}
 #app #side .bnav #unreadTotal{position:absolute;left:calc(50% + 6px);right:auto;inset-inline:auto;top:-8px;display:inline-grid!important}
 #app #side .bnav #unreadTotal.hide{display:none!important}
@@ -620,6 +631,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <div class="pane hide" id="p-groups"></div>
       <div class="pane hide" id="p-stories"></div>
       <div class="pane hide" id="p-feed"><div id="feedStories"></div><div id="feedCompose"></div><div id="feedList"></div></div>
+      <div class="page hide" id="p-reels"></div>
       <div class="page hide" id="p-notif"></div>
       <div class="page hide" id="p-prof"></div>
       <div class="page hide" id="p-contacts"></div>
@@ -627,6 +639,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
     </div>
     <nav class="bnav" id="bnav">
       <button class="on" data-n="feed"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
+      <button data-n="reels"><svg class="ic"><use href="#i-video"/></svg>ريلز</button>
       <button data-n="home"><svg class="ic"><use href="#i-msg"/></svg>المحادثات<span class="pill hide" id="unreadTotal"></span></button>
       <button data-n="contacts"><svg class="ic"><use href="#i-users"/></svg>جهاتي</button>
       <button data-n="prof"><svg class="ic"><use href="#i-user"/></svg>ملفي</button>
@@ -1765,11 +1778,11 @@ function setNav(n) {
   // عند فتح مركز الإشعارات تُحسب العناصر المعروضة كمقروءة، ولا تعود تلاحق المستخدم عند كل دخول.
   if (n === 'notif' && NOTIF.some(x => !x.read)) { NOTIF.forEach(x => { x.read = true; }); try { localStorage.setItem(nkey('notif'), JSON.stringify(NOTIF.slice(0, 80))); } catch (_) {} renderPills(); }
   syncBnav();
-  $('p-feed').classList.toggle('hide', n !== 'feed'); $('p-notif').classList.toggle('hide', n !== 'notif'); $('p-prof').classList.toggle('hide', n !== 'prof'); $('p-contacts').classList.toggle('hide', n !== 'contacts');
+  $('p-feed').classList.toggle('hide', n !== 'feed'); $('p-reels').classList.toggle('hide', n !== 'reels'); $('p-notif').classList.toggle('hide', n !== 'notif'); $('p-prof').classList.toggle('hide', n !== 'prof'); $('p-contacts').classList.toggle('hide', n !== 'contacts');
   $('tabs').classList.toggle('hide', n !== 'home'); $('searchBtn').classList.toggle('hide', n !== 'home'); $('selectChatsBtn').classList.toggle('hide', n !== 'home'); $('side').classList.toggle('nonhome', n !== 'home'); $('side').classList.toggle('prof-mode', n === 'prof');
   if(n!=='home' && chatSelectMode)setChatSelectMode(false);
   if (n !== 'home') $('searchbar').classList.add('hide');
-  setTab(tab); applyHomeBackground(); if (n === 'feed') renderFeed(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
+  setTab(tab); applyHomeBackground(); if (n === 'feed') renderFeed(); if (n === 'reels') renderReels(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
 }
 
 /* ===== الصفحة الرئيسية: القصص + منشورات من تتابعهم (قراءة فقط من wasl_posts الحالية، بلا تغيير في قاعدة البيانات) ===== */
@@ -1832,7 +1845,7 @@ function feedPostNode(po, u, refresh) {
   } }])));
   d.append(hd);
   if (po.body) d.append(el('p', 'wf-body', po.body));
-  if (po.media_path) { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = pub('wasl-covers', po.media_path); im.onclick = () => viewMedia(im.src, 'image'); d.append(im); }
+  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov|m4v|ogv)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'metadata'; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); d.append(im); } }
   const ft = el('div', 'wf-foot');
   const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
   if (SOCIAL_OK) {
@@ -1859,8 +1872,8 @@ function buildFeedCompose(refresh) {
   const compose = el('div', 'wf-compose');
   const row0 = el('div', 'wf-c-top'); row0.append(avatar(prof, 40));
   const ta = el('textarea'); ta.placeholder = 'بماذا تفكر؟'; ta.maxLength = 1500; ta.rows = 1; row0.append(ta);
-  const pic = el('input'); pic.type = 'file'; pic.accept = 'image/jpeg,image/png,image/webp'; pic.hidden = true;
-  const picBtn = el('button', 'ibtn'); picBtn.type = 'button'; picBtn.setAttribute('aria-label', 'إضافة صورة'); picBtn.append(ic('image'));
+  const pic = el('input'); pic.type = 'file'; pic.accept = 'image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime'; pic.hidden = true;
+  const picBtn = el('button', 'ibtn'); picBtn.type = 'button'; picBtn.setAttribute('aria-label', 'إضافة صورة أو فيديو'); picBtn.append(ic('image'), ic('video'));
   const info = el('span', 'mut'); info.style.cssText = 'flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   picBtn.onclick = () => pic.click(); pic.onchange = () => { info.textContent = pic.files?.[0] ? pic.files[0].name : ''; };
   const go = el('button', 'btn', 'نشر'); go.type = 'button';
@@ -1877,12 +1890,12 @@ async function renderFeed() {
   renderFeedStories();
   const list = $('feedList'), cbox = $('feedCompose'); if (!list || !me || FEED_BUSY) return;
   FEED_BUSY = true;
+  cbox.replaceChildren(buildFeedCompose(renderFeed));
   try {
     if (!list.children.length) list.append(el('div', 'pfx-note', 'جارٍ التحميل…'));
     const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').order('created_at', { ascending: false }).limit(40);
-    list.replaceChildren(); cbox.replaceChildren();
+    list.replaceChildren();
     if (error) { if (postsMissing(error)) POSTS_OK = false; list.append(el('div', 'pfx-empty', POSTS_OK ? fe(error) : 'المنشورات غير مفعّلة بعد على هذا الخادم.')); return; }
-    cbox.append(buildFeedCompose(renderFeed));
     const posts = data || [];
     const missing = [...new Set(posts.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
     if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
@@ -1893,6 +1906,42 @@ async function renderFeed() {
     posts.forEach(po => { const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' }); list.append(feedPostNode(po, u, refresh)); });
   } catch (e) { list.replaceChildren(el('div', 'pfx-empty', fe(e))); }
   finally { FEED_BUSY = false; }
+}
+async function renderReels() {
+  const pane = $('p-reels'); if (!pane || !me) return;
+  pane.replaceChildren(el('div', 'reels-head', 'ريلز وَصْل'));
+  const list = el('div', 'reels-list'); pane.append(list);
+  list.append(el('div', 'pfx-note', 'جارٍ تحميل الريلز…'));
+  const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(80);
+  list.replaceChildren();
+  if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
+  const videos = (data || []).filter(x => /\\.(mp4|webm|mov|m4v|ogv)$/i.test(x.media_path || ''));
+  if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر النشر بالصفحة الرئيسية وراح يظهر هنا.')); return; }
+  const missing = [...new Set(videos.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
+  if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
+  await loadStaffIds(videos.map(x => x.author_id));
+  videos.forEach(po => {
+    const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
+    const card = el('article', 'reel-card'), video = el('video', 'reel-player');
+    video.src = pub('wasl-covers', po.media_path); video.controls = true; video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'metadata';
+    card.append(video);
+    const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
+    const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, el('b', '', dispName(u)));
+    if (isStaffId(u.id)) owner.append(adminBadge());
+    overlay.append(owner);
+    if (po.body) overlay.append(el('p', 'reel-caption', po.body));
+    card.append(overlay);
+    if (po.author_id === me.id) card.append(ibtn('more', 'خيارات الريلز', () => menu('الريلز', [{ icon: 'trash', label: 'حذف الريلز', fn: async () => {
+      const ok = await ask({ title: 'حذف الريلز؟', ok: 'حذف', danger: true }); if (!ok) return;
+      const { error: de } = await sb.from('wasl_posts').delete().eq('id', po.id); if (de) return toast(fe(de), 'err');
+      await sb.storage.from('wasl-covers').remove([po.media_path]).catch(() => {}); toast('تم حذف الريلز', 'ok'); renderReels();
+    } }])));
+    list.append(card);
+  });
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => entries.forEach(entry => { const v = entry.target; if (entry.isIntersecting && entry.intersectionRatio > .65) v.play().catch(() => {}); else v.pause(); }), { threshold: [.2, .65, .9] });
+    list.querySelectorAll('video').forEach(v => observer.observe(v));
+  }
 }
 function syncNotifTop() { const b = $('notifTopBtn'); if (b) b.classList.toggle('on', nav === 'notif'); }
 (function () { const b = $('notifTopBtn'); if (b) b.onclick = () => { if (nav === 'notif') setNav('feed'); else setNav('notif'); }; })();
@@ -4134,9 +4183,12 @@ async function loadPosts(authorId) {
 async function createPost(body, file) {
   let path = null;
   if (file) {
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('اختر صورة JPG أو PNG أو WEBP');
-    if (file.size > 15 * 1048576) throw new Error('الصورة يجب ألا تتجاوز 15MB');
-    const packed = await compactImageFile(file);
+    const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    const isImage = imageTypes.includes(file.type), isVideo = file.type.startsWith('video/');
+    if (!isImage && !isVideo) throw new Error('اختر صورة JPG أو PNG أو WEBP أو فيديو MP4 أو WEBM');
+    if (isImage && file.size > 15 * 1048576) throw new Error('الصورة يجب ألا تتجاوز 15MB');
+    if (isVideo && file.size > 50 * 1048576) throw new Error('الفيديو يجب ألا يتجاوز 50MB');
+    const packed = isImage ? await compactImageFile(file) : file;
     path = `${me.id}/post-${Date.now()}.${ext(packed.name)}`;
     await up('wasl-covers', path, packed);
   }
