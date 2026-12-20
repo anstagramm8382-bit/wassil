@@ -255,3 +255,16 @@ button.pfx-stat:active{transform:scale(.97)}
 @keyframes waslIdentityDrift{to{transform:rotate(360deg)}}
 @media(max-width:420px){.pfx-identity-glow{padding:14px 13px;border-radius:20px;margin-top:15px}.pfx-identity-glow:after{border-radius:19px}.pfx-identity-glow .pfx-name{font-size:21px}.pfx-identity-glow .pfx-bio{font-size:14px}.pfx-status{font-size:10.5px;padding:3px 7px}}
 @media(prefers-reduced-motion:reduce){.pfx-identity-glow:before{animation:none}}
+
+
+/* WASL 2.1.0 — compact Telegram-like conversation rows */
+#app #side #p-chats .item,#app #side #p-groups .item{padding:8px 13px;gap:10px;min-height:68px;border-bottom:1px solid color-mix(in srgb,var(--line) 48%,transparent)}
+#app #side #p-chats .item .av,#app #side #p-groups .item .av{width:50px!important;height:50px!important;font-size:18px;border-width:1.5px;box-shadow:0 0 8px color-mix(in srgb,var(--pri) 22%,transparent)}
+#app #side #p-chats .item .av .dot,#app #side #p-groups .item .av .dot{width:12px;height:12px;border-width:2px}
+#app #side #p-chats .item .mid,#app #side #p-groups .item .mid{gap:3px;min-width:0}
+#app #side #p-chats .item .nm,#app #side #p-groups .item .nm{font-size:16px;font-weight:700;line-height:1.35;gap:5px}
+#app #side #p-chats .item .nm .vb,#app #side #p-groups .item .nm .vb{width:16px;height:16px}
+#app #side #p-chats .item .tm,#app #side #p-groups .item .tm{font-size:11.5px}
+#app #side #p-chats .item .pv,#app #side #p-groups .item .pv{font-size:13px;line-height:1.35}
+#app #side #p-chats .item .pill,#app #side #p-groups .item .pill{min-width:21px;height:21px;padding:0 5px;font-size:11px;border-width:1px;box-shadow:0 0 7px #8b5cf644}
+@media(max-width:420px){#app #side #p-chats .item,#app #side #p-groups .item{padding:7px 11px;min-height:64px}#app #side #p-chats .item .av,#app #side #p-groups .item .av{width:46px!important;height:46px!important}}
