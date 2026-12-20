@@ -468,6 +468,7 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 #app #side .reel-card>.ibtn{position:absolute;top:10px;left:10px;z-index:2;background:#0008;color:#fff}
 #app #side .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#app #side .bnav button{min-width:0;padding-inline:2px;font-size:11px}
 .wf-video{object-fit:contain;background:#000}
+.wf-upload-progress{height:5px;position:relative;margin-top:8px;border-radius:9px;background:#ffffff20;overflow:visible}.wf-upload-progress>i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--pri),var(--vio));transition:width .12s}.wf-upload-progress>small{position:absolute;inset-inline-end:0;top:7px;color:var(--mut);font-size:11px}
 #app #side .bnav button{gap:4px}
 #app #side .bnav #unreadTotal{position:absolute;left:calc(50% + 6px);right:auto;inset-inline:auto;top:-8px;display:inline-grid!important}
 #app #side .bnav #unreadTotal.hide{display:none!important}
@@ -1845,7 +1846,7 @@ function feedPostNode(po, u, refresh) {
   } }])));
   d.append(hd);
   if (po.body) d.append(el('p', 'wf-body', po.body));
-  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov|m4v|ogv)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'metadata'; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); d.append(im); } }
+  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'none'; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); d.append(im); } }
   const ft = el('div', 'wf-foot');
   const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
   if (SOCIAL_OK) {
@@ -1876,15 +1877,19 @@ function buildFeedCompose(refresh) {
   const picBtn = el('button', 'ibtn'); picBtn.type = 'button'; picBtn.setAttribute('aria-label', 'إضافة صورة أو فيديو'); picBtn.append(ic('image'), ic('video'));
   const info = el('span', 'mut'); info.style.cssText = 'flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
   picBtn.onclick = () => pic.click(); pic.onchange = () => { info.textContent = pic.files?.[0] ? pic.files[0].name : ''; };
+  const progress = el('div', 'wf-upload-progress'); progress.classList.add('hide');
+  const progressFill = el('i'); progress.append(progressFill);
+  const progressText = el('small', '', '0%'); progress.append(progressText);
   const go = el('button', 'btn', 'نشر'); go.type = 'button';
   go.onclick = async () => {
     const body = ta.value.trim(), file = pic.files?.[0] || null;
     if (!body && !file) return toast('اكتب شيئاً أو أضف صورة أولاً', 'err');
-    go.disabled = true; go.textContent = 'جارٍ النشر…';
-    try { await createPost(body, file); ta.value = ''; pic.value = ''; info.textContent = ''; toast('تم نشر المنشور', 'ok'); await refresh(); }
-    catch (e) { toast(fe(e), 'err'); } finally { go.disabled = false; go.textContent = 'نشر'; }
+    go.disabled = true; go.textContent = file ? 'جارٍ الرفع…' : 'جارٍ النشر…';
+    progress.classList.toggle('hide', !file); progressFill.style.width = '0%'; progressText.textContent = '0%';
+    try { await createPost(body, file, value => { const pct = Math.max(0, Math.min(100, Math.round(value * 100))); progressFill.style.width = pct + '%'; progressText.textContent = pct + '%'; }); ta.value = ''; pic.value = ''; info.textContent = ''; toast('تم نشر المنشور', 'ok'); await refresh(); }
+    catch (e) { toast(fe(e), 'err'); } finally { go.disabled = false; go.textContent = 'نشر'; progress.classList.add('hide'); }
   };
-  const row = el('div', 'row'); row.append(picBtn, info, go); compose.append(row0, pic, row); return compose;
+  const row = el('div', 'row'); row.append(picBtn, info, go); compose.append(row0, pic, row, progress); return compose;
 }
 async function renderFeed() {
   renderFeedStories();
@@ -1907,23 +1912,29 @@ async function renderFeed() {
   } catch (e) { list.replaceChildren(el('div', 'pfx-empty', fe(e))); }
   finally { FEED_BUSY = false; }
 }
+let REELS_RENDER_TOKEN = 0, REELS_OBSERVER = null;
 async function renderReels() {
+  const token = ++REELS_RENDER_TOKEN;
+  if (REELS_OBSERVER) { REELS_OBSERVER.disconnect(); REELS_OBSERVER = null; }
   const pane = $('p-reels'); if (!pane || !me) return;
   pane.replaceChildren(el('div', 'reels-head', 'ريلز وَصْل'));
   const list = el('div', 'reels-list'); pane.append(list);
   list.append(el('div', 'pfx-note', 'جارٍ تحميل الريلز…'));
   const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(80);
+  if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   list.replaceChildren();
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
-  const videos = (data || []).filter(x => /\.(mp4|webm|mov|m4v|ogv)$/i.test(x.media_path || ''));
+  const videos = (data || []).filter(x => /\.(mp4|webm|mov)$/i.test(x.media_path || '')).slice(0, 30);
   if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر النشر بالصفحة الرئيسية وراح يظهر هنا.')); return; }
   const missing = [...new Set(videos.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
   if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
+  if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   await loadStaffIds(videos.map(x => x.author_id));
+  if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   videos.forEach(po => {
     const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
     const card = el('article', 'reel-card'), video = el('video', 'reel-player');
-    video.src = pub('wasl-covers', po.media_path); video.controls = true; video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'metadata';
+    video.dataset.src = pub('wasl-covers', po.media_path); video.controls = true; video.playsInline = true; video.loop = true; video.muted = true; video.preload = 'none';
     card.append(video);
     const overlay = el('div', 'reel-overlay'), owner = el('div', 'reel-owner');
     const av = avatar(u, 36); av.onclick = () => openFeedUser(u); owner.append(av, el('b', '', dispName(u)));
@@ -1939,8 +1950,16 @@ async function renderReels() {
     list.append(card);
   });
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(entries => entries.forEach(entry => { const v = entry.target; if (entry.isIntersecting && entry.intersectionRatio > .65) v.play().catch(() => {}); else v.pause(); }), { threshold: [.2, .65, .9] });
-    list.querySelectorAll('video').forEach(v => observer.observe(v));
+    REELS_OBSERVER = new IntersectionObserver(entries => entries.forEach(entry => {
+      const v = entry.target;
+      if (entry.isIntersecting) {
+        if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.load(); }
+        if (entry.intersectionRatio > .65) v.play().catch(() => {}); else v.pause();
+      } else v.pause();
+    }), { root: pane, rootMargin: '240px 0px', threshold: [.2, .65, .9] });
+    list.querySelectorAll('video').forEach(v => REELS_OBSERVER.observe(v));
+  } else {
+    list.querySelectorAll('video').forEach(v => { v.src = v.dataset.src; v.load(); });
   }
 }
 function syncNotifTop() { const b = $('notifTopBtn'); if (b) b.classList.toggle('on', nav === 'notif'); }
@@ -4180,17 +4199,18 @@ async function loadPosts(authorId) {
   if (error) { if (postsMissing(error)) POSTS_OK = false; return { data: [], error }; }
   return { data: data || [], error: null };
 }
-async function createPost(body, file) {
+async function createPost(body, file, onProgress) {
   let path = null;
   if (file) {
     const imageTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    const isImage = imageTypes.includes(file.type), isVideo = file.type.startsWith('video/');
-    if (!isImage && !isVideo) throw new Error('اختر صورة JPG أو PNG أو WEBP أو فيديو MP4 أو WEBM');
+    const videoTypes = ['video/mp4', 'video/webm', 'video/quicktime'];
+    const isImage = imageTypes.includes(file.type), isVideo = videoTypes.includes(file.type);
+    if (!isImage && !isVideo) throw new Error('الملف غير مدعوم. اختر صورة JPG أو PNG أو WEBP أو فيديو MP4 أو WEBM أو MOV');
     if (isImage && file.size > 15 * 1048576) throw new Error('الصورة يجب ألا تتجاوز 15MB');
     if (isVideo && file.size > 50 * 1048576) throw new Error('الفيديو يجب ألا يتجاوز 50MB');
     const packed = isImage ? await compactImageFile(file) : file;
     path = `${me.id}/post-${Date.now()}.${ext(packed.name)}`;
-    await up('wasl-covers', path, packed);
+    await up('wasl-covers', path, packed, onProgress);
   }
   const { error } = await sb.from('wasl_posts').insert({ body, media_path: path });
   if (error) { if (path) await sb.storage.from('wasl-covers').remove([path]).catch(() => {}); throw error; }
