@@ -1417,7 +1417,7 @@ function renderStoryStrip() {
     if(isMine&&!arr){const plus=el('span','my-story-plus','+');plus.setAttribute('aria-label','إضافة قصة');ring.append(plus);}
     else if(!isMine){const ch=[...chats.values()].find(c=>!c.is_group&&c.other===userId);if(ch&&ch.online)ring.append(el('span','online-dot'));}
     chip.append(ring);
-    if(note){const bubble=el('div','note-bubble'+(isMine?' mine'),(note.emoji?note.emoji+' ':'')+note.note);const noteTime=el('small','note-time',listTime(note.created_at));bubble.append(noteTime);bubble.title='نُشرت الملاحظة: '+new Date(note.created_at).toLocaleString('ar-IQ');bubble.onclick=e=>{e.stopPropagation();isMine?editMyNote():previewNote(userId);};ring.append(bubble);}
+    if(note){const bubble=el('div','note-bubble'+(isMine?' mine':''),(note.emoji?note.emoji+' ':'')+note.note);const noteTime=el('small','note-time',listTime(note.created_at));bubble.append(noteTime);bubble.title='نُشرت الملاحظة: '+new Date(note.created_at).toLocaleString('ar-IQ');bubble.onclick=e=>{e.stopPropagation();isMine?editMyNote():previewNote(userId);};ring.append(bubble);}
     chip.append(el('div','story-label',isMine?(arr?'قصتي':'إضافة قصة'):dispName(u)));
     const latestTime=arr?.[arr.length-1]?.created_at||note?.created_at;
     if(latestTime)chip.append(el('small','story-time',listTime(latestTime)));
