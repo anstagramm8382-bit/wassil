@@ -3651,6 +3651,7 @@ async function waslApplyUpdate(version, button, status) {
     const target = new URL(location.href); target.searchParams.set('wasl-refresh', Date.now().toString());
     location.replace(target.toString());
   } catch (e) {
+    if (button && button.waslAuto) waslAutoUpdateStarted = false;
     const detail = e?.message || 'خطأ غير معروف';
     try { localStorage.setItem('wasl-update-last-error', JSON.stringify({ message: detail, at: new Date().toISOString() })); } catch (_) {}
     if (status) status.textContent = 'تعذّر إكمال التحديث: ' + detail + '. جرّب مرة ثانية.';
@@ -3694,7 +3695,7 @@ async function waslCheckForUpdate() {
     const published = await waslReadPublishedHtmlVersion();
     // Do not announce an update until the metadata and deployed HTML agree.
     if (String(info.version) !== String(published)) return;
-    if (waslIsNewer(published, WASL_APP_VERSION) && !waslAutoUpdateStarted) { waslAutoUpdateStarted = true; const autoButton = { disabled: false, textContent: '' }; const autoStatus = { textContent: '' }; waslApplyUpdate(published, autoButton, autoStatus); }
+    if (waslIsNewer(published, WASL_APP_VERSION) && !waslAutoUpdateStarted) { waslAutoUpdateStarted = true; const autoButton = { disabled: false, textContent: '', waslAuto: true }; const autoStatus = { textContent: '' }; waslApplyUpdate(published, autoButton, autoStatus); }
   } catch (_) {} finally { waslUpdateCheckBusy = false; }
 }
 waslCheckForUpdate();
