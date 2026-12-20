@@ -466,7 +466,7 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 #app #side .reel-owner{display:flex;align-items:center;gap:9px;color:#fff;pointer-events:auto}
 #app #side .reel-caption{color:#fff;margin:10px 0 0;white-space:pre-wrap}
 #app #side .reel-card>.ibtn{position:absolute;top:10px;left:10px;z-index:2;background:#0008;color:#fff}
-#app #side .bnav{grid-template-columns:repeat(5,minmax(0,1fr))}
+#app #side .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#app #side .bnav button{min-width:0;padding-inline:2px;font-size:11px}
 .wf-video{object-fit:contain;background:#000}
 #app #side .bnav button{gap:4px}
 #app #side .bnav #unreadTotal{position:absolute;left:calc(50% + 6px);right:auto;inset-inline:auto;top:-8px;display:inline-grid!important}
@@ -1915,7 +1915,7 @@ async function renderReels() {
   const { data, error } = await sb.from('wasl_posts').select('id,author_id,body,media_path,created_at').not('media_path', 'is', null).order('created_at', { ascending: false }).limit(80);
   list.replaceChildren();
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
-  const videos = (data || []).filter(x => /\\.(mp4|webm|mov|m4v|ogv)$/i.test(x.media_path || ''));
+  const videos = (data || []).filter(x => /\.(mp4|webm|mov|m4v|ogv)$/i.test(x.media_path || ''));
   if (!videos.length) { list.append(el('div', 'pfx-empty', 'ماكو ريلزات حالياً. انشر فيديو من زر النشر بالصفحة الرئيسية وراح يظهر هنا.')); return; }
   const missing = [...new Set(videos.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
   if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
