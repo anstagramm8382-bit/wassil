@@ -2258,6 +2258,7 @@ function renderProfile() {
   const appRows = el('div', 'pf-list glass');
   appRows.append(row('palette', 'الثيمات والمظهر', 'غيّر ألوان التطبيق', openThemes, 'c2'));
   appRows.append(row('users', 'دعوة صديق', 'شارك التطبيق ومعرّفك', inviteFriends, 'c4'));
+  appRows.append(row('user-round-check', 'دليل إكمال الملف الشخصي', 'راجع صورتك والغلاف والاسم والنبذة والمعرّف', openWASLProfileGuide, 'c2'));
   appRows.append(row('archive', 'الرسائل المحفوظة', 'على هذا الجهاز فقط', openSaved, 'c2'));
   appRows.append(row('lock', 'قفل التطبيق', 'رمز سري عند فتح وَصْل', openAppLockSettings, 'c3'));
   appRows.append(row('sliders', 'حجم خط الرسائل', 'كبّر أو صغّر النص داخل المحادثات', openFontSize, 'c2'));
