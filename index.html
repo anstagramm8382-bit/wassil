@@ -1953,6 +1953,7 @@ function openPostComments(po, owner, onCount) {
       const renderOne = (r, isReply=false) => {
         const u = r.author_id === me.id ? prof : (PP.get(r.author_id) || { username: 'user' });
         const d = el('div', 'wf-cm'+(isReply?' wf-cm-reply':'')), who = el('div', 'who'), b = el('b', 'wf-cm-name', dispName(u));
+        if (u.is_verified === true) b.append(el('i', 'vb'));
         b.title=dispName(u);who.append(b, el('p', 'wf-cm-body', r.body));
         const meta=el('div','wf-cm-meta');meta.append(el('small','',postTime(r.created_at)));
         if(!isReply){const reply=el('button','wf-cm-reply-btn','رد');reply.type='button';reply.onclick=()=>{replyTarget=r;ta.placeholder='الرد على '+dispName(u)+'…';ta.focus();cancelReply.classList.remove('hide');};meta.append(reply);}
@@ -4181,7 +4182,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.13.9';
+const WASL_APP_VERSION = '2.13.10';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
