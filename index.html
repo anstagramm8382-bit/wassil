@@ -3428,7 +3428,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.0.8';;
+const WASL_APP_VERSION = '2.0.9';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -3838,9 +3838,13 @@ function buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleI
 
   const info = el('div', 'pfx-info');
   info.append(el('div', 'pfx-status', 'متصل الآن'));
+  const identity = el('div', 'pfx-identity-glow');
   const nm = el('div', 'pfx-name'); nm.append(el('span', '', prof.display_name || visibleId)); if (prof.is_verified) nm.append(el('i', 'vb'));
-  info.append(nm); if (isStaff) { const roleLine=el('div','pfx-admin-line'); roleLine.append(adminBadge()); info.append(roleLine); } info.append(el('div', 'pfx-handle', visibleId));
-  if (prof.bio) info.append(el('p', 'pfx-bio', prof.bio));
+  identity.append(nm);
+  if (isStaff) { const roleLine=el('div','pfx-admin-line'); roleLine.append(adminBadge()); identity.append(roleLine); }
+  identity.append(el('div', 'pfx-handle', visibleId));
+  if (prof.bio) identity.append(el('p', 'pfx-bio', prof.bio));
+  info.append(identity);
   const meta = el('div', 'pfx-meta');
   if (prof.location_text) { const s = el('span'); s.append(ic('map-pin'), document.createTextNode(prof.location_text)); meta.append(s); }
   if (prof.location_text && prof.website_url) meta.append(el('span', 'sep'));
