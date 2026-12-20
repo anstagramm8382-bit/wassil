@@ -4,17 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <script>
-/* Startup safety net: never leave the user on the logo forever if app boot stalls. */
-window.setTimeout(function(){
-  var splash=document.getElementById('splash');
-  var auth=document.getElementById('auth');
-  var err=document.getElementById('err');
-  if(splash && !splash.classList.contains('hide')){
-    splash.classList.add('hide');
+/* Early startup recovery: surface script failures instead of leaving the splash screen stuck. */
+(function(){
+  function reveal(message){
+    var splash=document.getElementById('splash');
+    var auth=document.getElementById('auth');
+    var err=document.getElementById('err');
+    if(splash) splash.classList.add('hide');
     if(auth) auth.classList.remove('hide');
-    if(err && !err.textContent) err.textContent='تأخر تشغيل وَصْل. تحقق من الاتصال ثم أعد تحميل الصفحة.';
+    if(err && message && !err.textContent) err.textContent=message;
   }
-},18000);
+  window.__waslStartupReveal=reveal;
+  window.addEventListener('error',function(e){
+    if(e && e.target && e.target.tagName==='SCRIPT'){
+      setTimeout(function(){reveal('تعذّر تحميل أحد ملفات وَصْل. أعد تحميل الصفحة وتحقق من الاتصال.');},0);
+    } else if(e && e.message){
+      setTimeout(function(){reveal('حدث خطأ أثناء تشغيل وَصْل: '+String(e.message).slice(0,140));},0);
+    }
+  },true);
+  window.addEventListener('unhandledrejection',function(){
+    setTimeout(function(){reveal('تعذّر إكمال خطوة من تشغيل وَصْل. أعد المحاولة وتحقق من الاتصال.');},0);
+  });
+  window.setTimeout(function(){
+    var splash=document.getElementById('splash');
+    if(splash && !splash.classList.contains('hide')){
+      reveal('تأخر تشغيل وَصْل. ظهرت شاشة الدخول بدلاً من بقاء الشعار؛ أعد المحاولة بعد التحقق من الاتصال.');
+    }
+  },12000);
+})();
 </script>
 <title>WASL | وَصْل</title>
 <meta name="theme-color" content="#0a1020">
@@ -3545,7 +3562,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.2.9';
+const WASL_APP_VERSION = '2.3.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
