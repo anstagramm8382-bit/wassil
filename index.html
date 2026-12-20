@@ -3428,7 +3428,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.1.0';;
+const WASL_APP_VERSION = '2.1.2';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4135,6 +4135,57 @@ $('forgotpw').onclick = openPasswordReset;
 .bulk-chat-action.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,var(--line))}
 @media(max-width:390px){.bulk-chat-bar{gap:5px;padding:8px 7px}.bulk-chat-action{padding:0 8px;font-size:11px}.chat-select-circle{width:18px;height:18px;min-width:18px}}
 </style>
+
+<style id="wasl-compact-212">
+/* 2.1.2: real compact Telegram-style conversation rows */
+#app #side #p-chats .item,
+#app #side #p-groups .item{
+  min-height:56px!important;height:auto!important;
+  padding:5px 10px!important;gap:9px!important;
+  border-radius:0!important;
+}
+#app #side #p-chats .item .av,
+#app #side #p-groups .item .av{
+  width:42px!important;height:42px!important;min-width:42px!important;
+  font-size:16px!important;border-width:1px!important;
+}
+#app #side #p-chats .item .av .dot,
+#app #side #p-groups .item .av .dot{width:10px!important;height:10px!important}
+#app #side #p-chats .item .mid,
+#app #side #p-groups .item .mid{gap:1px!important;min-width:0!important}
+#app #side #p-chats .item .row1,
+#app #side #p-groups .item .row1{min-height:19px!important;gap:5px!important}
+#app #side #p-chats .item .row2,
+#app #side #p-groups .item .row2{min-height:18px!important;gap:5px!important}
+#app #side #p-chats .item .nm,
+#app #side #p-groups .item .nm{font-size:14px!important;line-height:1.2!important;gap:4px!important}
+#app #side #p-chats .item .nm .vb,
+#app #side #p-groups .item .nm .vb{width:13px!important;height:13px!important}
+#app #side #p-chats .item .tm,
+#app #side #p-groups .item .tm{font-size:10px!important;line-height:1.2!important}
+#app #side #p-chats .item .pv,
+#app #side #p-groups .item .pv{font-size:11.5px!important;line-height:1.25!important}
+#app #side #p-chats .item .pill,
+#app #side #p-groups .item .pill{min-width:17px!important;height:17px!important;padding:0 4px!important;font-size:9px!important}
+#app #side #p-chats .item .fold-btn,
+#app #side #p-groups .item .fold-btn{width:25px!important;height:25px!important;min-width:25px!important}
+#app #side #p-chats .item:after,
+#app #side #p-groups .item:after{inset-inline-start:61px!important}
+@media(max-width:420px){
+ #app #side #p-chats .item,#app #side #p-groups .item{min-height:53px!important;padding:4px 9px!important;gap:8px!important}
+ #app #side #p-chats .item .av,#app #side #p-groups .item .av{width:40px!important;height:40px!important;min-width:40px!important}
+}
+ /* Smaller admin identity badge wherever it appears */
+#app .wasl-admin-badge{gap:3px!important;padding:2px 6px!important;font-size:9px!important;line-height:1.15!important;border-radius:999px!important;box-shadow:0 1px 5px #1d4ed822!important}
+#app .wasl-admin-badge .ic{width:10px!important;height:10px!important}
+#app .pfx-admin-line,#app .public-admin-line{margin:2px 0!important;min-height:0!important}
+#app .pfx-identity-glow .pfx-admin-line{margin:2px 0!important}
+ /* Trim oversized profile/info cards without changing their contents */
+#app #side #p-prof .pf-card,#app #side #p-prof .pf-list,
+#app .public-profile-sheet .pcard{border-radius:16px!important}
+#app #side #p-prof .pf-card,#app #side #p-prof .pf-list{padding:12px!important}
+</style>
+
 </body>
 </html>
 
