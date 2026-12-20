@@ -3398,7 +3398,9 @@ function waslBuildVersionInfoCard() {
       const info=await r.json(); if(!info || !info.version) throw new Error('ملف app-version.json لا يحتوي على رقم إصدار صالح');
       const published=await waslReadPublishedHtmlVersion();
       remoteValue.textContent='v'+published;
-      if(waslIsNewer(published,WASL_APP_VERSION)) status.textContent='حالة التحديث: يوجد إصدار أحدث منشور ('+published+')';
+      if (String(info.version) !== String(published)) {
+        status.textContent='حالة التحديث: النشر لم يكتمل بعد؛ رقم ملف التحديث ('+info.version+') لا يطابق رقم صفحة التطبيق ('+published+'). أعد الفحص بعد قليل.';
+      } else if(waslIsNewer(published,WASL_APP_VERSION)) status.textContent='حالة التحديث: يوجد إصدار أحدث منشور ('+published+')';
       else if(waslIsNewer(WASL_APP_VERSION,published)) status.textContent='حالة التحديث: كود التطبيق أحدث من ملف الصفحة المنشور؛ تحقق من اكتمال النشر';
       else status.textContent='حالة التحديث: التطبيق على آخر إصدار منشور';
       writeStore('wasl-update-last-error',''); err.textContent=info.notes?'ملاحظات الإصدار: '+info.notes:'';
@@ -3432,9 +3434,13 @@ async function waslApplyUpdate(version, button, status) {
   button.disabled = true; button.textContent = 'جارٍ فحص النسخة المنشورة…';
   try {
     if (!navigator.onLine) throw new Error('الجهاز غير متصل بالإنترنت حالياً');
+    const metaResponse = await fetch('app-version.json?apply-check=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
+    if (!metaResponse.ok) throw new Error('تعذّر قراءة ملف معلومات التحديث (HTTP ' + metaResponse.status + ')');
+    const meta = await metaResponse.json();
+    if (!meta || !meta.version) throw new Error('ملف معلومات التحديث لا يحتوي على رقم إصدار صالح');
     const published = await waslReadPublishedHtmlVersion();
-    if (waslIsNewer(version, published)) {
-      if (status) status.textContent = 'التحديث لم يكتمل نشره بعد؛ النسخة المنشورة حالياً ' + published + '. لن تتمكن من استخدام التطبيق قبل اكتمال التحديث. أعد المحاولة بعد لحظات.';
+    if (String(meta.version) !== String(published) || String(version) !== String(published)) {
+      if (status) status.textContent = 'النشر لم يكتمل أو ظهرت نسخة أحدث؛ ملف التحديث يقول ' + meta.version + ' وصفحة التطبيق تقول ' + published + '. أعد المحاولة بعد اكتمال النشر.';
       button.textContent = 'إعادة فحص التحديث';
       button.disabled = false;
       button.onclick = () => waslApplyUpdate(version, button, status);
@@ -3488,7 +3494,11 @@ async function waslCheckForUpdate() {
     const r = await fetch('app-version.json?check=' + Date.now(), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
     if (!r.ok) return;
     const info = await r.json();
-    if (info && waslIsNewer(info.version, WASL_APP_VERSION)) waslRequireUpdate(info);
+    if (!info || !info.version) return;
+    const published = await waslReadPublishedHtmlVersion();
+    // Do not announce an update until the metadata and deployed HTML agree.
+    if (String(info.version) !== String(published)) return;
+    if (waslIsNewer(published, WASL_APP_VERSION)) waslRequireUpdate({ ...info, version: published });
   } catch (_) {} finally { waslUpdateCheckBusy = false; }
 }
 waslCheckForUpdate();
