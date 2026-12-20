@@ -1874,8 +1874,8 @@ function feedPostNode(po, u, refresh) {
   } }])));
   d.append(hd);
   if (po.body) d.append(el('p', 'wf-body', po.body));
-  let postMedia = null;
-  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'none'; postMedia = vd; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); postMedia = im; d.append(im); } }
+  let postMedia = null, imageTapTimer = null;
+  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'none'; postMedia = vd; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => { clearTimeout(imageTapTimer); imageTapTimer = setTimeout(() => viewMedia(im.src, 'image'), 260); }; postMedia = im; d.append(im); } }
   const ft = el('div', 'wf-foot');
   const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
   if (SOCIAL_OK) {
@@ -1886,7 +1886,7 @@ function feedPostNode(po, u, refresh) {
       const { error } = was ? await sb.from('wasl_post_likes').delete().eq('post_id', po.id).eq('user_id', me.id) : await sb.from('wasl_post_likes').insert({ post_id: po.id });
       if (error && !(error.code === '23505')) { st.liked = was; st.likes += was ? 1 : -1; lk.classList.toggle('on', st.liked); lc.textContent = String(st.likes); toast(fe(error), 'err'); }
     };
-    if (postMedia) postMedia.addEventListener('dblclick', event => { event.preventDefault(); if (!st.liked) lk.click(); const heart = el('div','wf-double-like','♥'); heart.style.cssText='position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);font-size:76px;color:#ff3158;text-shadow:0 4px 24px #0009;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; d.style.position='relative'; d.append(heart); setTimeout(()=>heart.remove(),800); });
+    if (postMedia) postMedia.addEventListener('dblclick', event => { event.preventDefault(); clearTimeout(imageTapTimer); if (!st.liked) lk.click(); const heart = el('div','wf-double-like','♥'); heart.style.cssText='position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);font-size:76px;color:#ff3158;text-shadow:0 4px 24px #0009;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; d.style.position='relative'; d.append(heart); setTimeout(()=>heart.remove(),800); });
     const cm = el('button', 'wf-act'); cm.type = 'button'; cm.setAttribute('aria-label', 'تعليقات');
     const cc = el('span', '', String(st.comments)); cm.append(ic('message-circle'), cc);
     cm.onclick = () => openPostComments(po, u, n => { st.comments = n; cc.textContent = String(n); SOCIAL.set(po.id, st); });
