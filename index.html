@@ -493,7 +493,7 @@ body[data-theme="light"] .item:hover,body[data-theme="light"] .item.on{backgroun
 .chat-back-unread,.reels-unread-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:20px;background:#ef334b;color:#fff;border:2px solid var(--bg2);font-size:10px;font-weight:900;display:grid;place-items:center;line-height:1}
 .chat-back-unread.hide,.reels-unread-badge.hide{display:none!important}
 #app #side.reels-mode .reel-overlay{position:absolute;inset:auto 78px calc(42px + var(--safe-b)) 14px;z-index:4;display:flex;flex-direction:column;align-items:stretch;gap:9px;width:auto;max-height:34vh;min-width:0;padding:0;overflow:hidden}
-#app #side.reels-mode .reel-actions{bottom:calc(34px + var(--safe-b));right:12px;z-index:5;gap:18px;left:10px;width:48px}
+#app #side.reels-mode .reel-actions{position:absolute;top:auto;bottom:calc(34px + var(--safe-b));right:12px;left:auto;width:48px;z-index:5;display:flex;flex-direction:column;align-items:center;gap:18px}
 #app #side .reel-owner{display:flex;flex-direction:row;direction:ltr;align-items:center;justify-content:flex-start;gap:9px;min-height:46px;width:100%;min-width:0;flex-wrap:nowrap}#app #side .reel-owner .nm{direction:rtl;text-align:right}
 #app #side .reel-owner .reel-avatar{width:44px!important;height:44px!important;min-width:44px;max-width:44px;flex:0 0 44px;border:2px solid #fff;box-shadow:0 2px 10px #0009;overflow:hidden}
 #app #side .reel-owner .nm{color:#fff;min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -4157,7 +4157,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.13.7';
+const WASL_APP_VERSION = '2.13.8';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
