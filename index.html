@@ -1813,6 +1813,7 @@ function setNav(n) {
   setTab(tab); applyHomeBackground(); if (n === 'feed') renderFeed(); if (n === 'reels') renderReels(); if (n === 'notif') renderNotif(); if (n === 'prof') renderProfile(); if (n === 'contacts') renderContacts();
 }
 
+@keyframes wf-heart-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}70%{opacity:1;transform:translate(-50%,-50%) scale(.94)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
 /* ===== الصفحة الرئيسية: القصص + منشورات من تتابعهم (قراءة فقط من wasl_posts الحالية، بلا تغيير في قاعدة البيانات) ===== */
 let FEED_BUSY = false; const SOCIAL = new Map(); let SOCIAL_OK = true;
 async function loadSocial(ids) {
@@ -1873,7 +1874,8 @@ function feedPostNode(po, u, refresh) {
   } }])));
   d.append(hd);
   if (po.body) d.append(el('p', 'wf-body', po.body));
-  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'none'; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); d.append(im); } }
+  let postMedia = null;
+  if (po.media_path) { const src = pub('wasl-covers', po.media_path); if (/\.(mp4|webm|mov)$/i.test(po.media_path)) { const vd = el('video', 'wf-img wf-video'); vd.src = src; vd.controls = true; vd.playsInline = true; vd.preload = 'none'; postMedia = vd; d.append(vd); } else { const im = el('img', 'wf-img'); im.loading = 'lazy'; im.alt = 'صورة المنشور'; im.src = src; im.onclick = () => viewMedia(im.src, 'image'); postMedia = im; d.append(im); } }
   const ft = el('div', 'wf-foot');
   const st = SOCIAL.get(po.id) || { likes: 0, comments: 0, liked: false };
   if (SOCIAL_OK) {
@@ -1884,6 +1886,7 @@ function feedPostNode(po, u, refresh) {
       const { error } = was ? await sb.from('wasl_post_likes').delete().eq('post_id', po.id).eq('user_id', me.id) : await sb.from('wasl_post_likes').insert({ post_id: po.id });
       if (error && !(error.code === '23505')) { st.liked = was; st.likes += was ? 1 : -1; lk.classList.toggle('on', st.liked); lc.textContent = String(st.likes); toast(fe(error), 'err'); }
     };
+    if (postMedia) postMedia.addEventListener('dblclick', event => { event.preventDefault(); if (!st.liked) lk.click(); const heart = el('div','wf-double-like','♥'); heart.style.cssText='position:absolute;z-index:8;left:50%;top:45%;transform:translate(-50%,-50%);font-size:76px;color:#ff3158;text-shadow:0 4px 24px #0009;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; d.style.position='relative'; d.append(heart); setTimeout(()=>heart.remove(),800); });
     const cm = el('button', 'wf-act'); cm.type = 'button'; cm.setAttribute('aria-label', 'تعليقات');
     const cc = el('span', '', String(st.comments)); cm.append(ic('message-circle'), cc);
     cm.onclick = () => openPostComments(po, u, n => { st.comments = n; cc.textContent = String(n); SOCIAL.set(po.id, st); });
@@ -1995,6 +1998,7 @@ async function renderReels() {
     const actions = el('div','reel-actions');
     const like = el('button','reel-action'+(st.liked?' liked':'')); like.type='button'; like.append(ic('heart'),el('span','',String(st.likes)));
     like.onclick = async () => { const was=st.liked; st.liked=!was; st.likes=Math.max(0,st.likes+(was?-1:1)); like.classList.toggle('liked',st.liked); like.lastChild.textContent=String(st.likes); SOCIAL.set(po.id,st); const {error:le}=was?await sb.from('wasl_post_likes').delete().eq('post_id',po.id).eq('user_id',me.id):await sb.from('wasl_post_likes').insert({post_id:po.id}); if(le&&le.code!=='23505'){st.liked=was;st.likes=Math.max(0,st.likes+(was?1:-1));like.classList.toggle('liked',st.liked);like.lastChild.textContent=String(st.likes);toast(fe(le),'err');} };
+    media.addEventListener('dblclick', event => { event.preventDefault(); if (!st.liked) like.click(); const heart=el('div','reel-double-heart','♥'); heart.style.cssText='position:absolute;z-index:9;left:50%;top:45%;transform:translate(-50%,-50%);font-size:92px;color:#ff3158;text-shadow:0 4px 26px #000a;pointer-events:none;animation:wf-heart-pop .75s ease forwards'; card.append(heart); setTimeout(()=>heart.remove(),800); });
     const comments = el('button','reel-action'); comments.type='button'; comments.append(ic('message-circle'),el('span','',String(st.comments))); comments.onclick=()=>openPostComments(po,u,n=>{st.comments=n;comments.lastChild.textContent=String(n);SOCIAL.set(po.id,st);});
     const share = el('button','reel-action'); share.type='button'; share.append(ic('send'),el('span','','مشاركة')); share.onclick=async()=>{const url=waslProfileLink(u);try{if(navigator.share)await navigator.share({title:isVideo?'ريلز وَصْل':'صورة على وَصْل',text:(po.body||'').slice(0,140),url});else{await navigator.clipboard.writeText(url);toast('تم نسخ الرابط','ok');}}catch(_){}};
     actions.append(like,comments,share);
@@ -3926,7 +3930,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.11.4';
+const WASL_APP_VERSION = '2.11.5';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4410,20 +4414,7 @@ function buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleI
   actions.append(edit, share);
   const avw = el('div', 'pfx-avwrap'), ring = el('div', 'pfx-ring'); ring.append(avatar(prof, 118)); avw.append(ring);
   avw.style.position = 'relative';
-  const ownNote = WASL_NOTES.get(me.id);
-  if (ownNote) {
-    const noteTag = el('button', 'pfx-own-note');
-    noteTag.type = 'button';
-    noteTag.style.cssText = 'position:absolute;z-index:5;top:0;right:50%;transform:translateX(50%);width:118px;height:118px;max-width:none;box-sizing:border-box;padding:12px;border:1px solid var(--pri);border-radius:50%;background:rgba(12,20,38,.91);color:#fff;font:inherit;font-size:13px;line-height:1.45;box-shadow:0 5px 18px #0008;text-align:center;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;cursor:pointer';
-    const noteText = el('span', '', (ownNote.emoji ? ownNote.emoji + ' ' : '') + ownNote.note);
-    noteText.style.cssText = 'display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;font-size:13px;font-weight:800;line-height:1.45';
-    const noteStamp = el('small', '', new Date(ownNote.created_at).toLocaleString('ar-IQ', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }));
-    noteStamp.style.cssText = 'font-size:9px;opacity:.82;white-space:nowrap';
-    noteTag.append(noteText, noteStamp);
-    noteTag.title = 'اضغط لتعديل ملاحظتك';
-    noteTag.onclick = () => editMyNote();
-    avw.append(noteTag);
-  }
+  // الملاحظات تظهر في شريط القصص فقط، ولا تظهر داخل الملف الشخصي.
   head.append(actions, avw);
 
   const info = el('div', 'pfx-info');
