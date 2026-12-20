@@ -1,0 +1,26 @@
+WASL | وَصْل — current GitHub Pages deployment notes (2026-12-19)
+
+Active repository:
+https://github.com/anstagramm8382-bit/wassil
+
+Published site:
+https://anstagramm8382-bit.github.io/wassil/
+
+Admin page:
+https://anstagramm8382-bit.github.io/wassil/admin.html
+
+The default branch is main. The site is deployed by the repository's GitHub Actions workflow after changes are pushed.
+
+For frontend-only releases:
+1. Edit the existing source files in the repository; do not replace the repository with an old package.
+2. Update app-version.json with the new version and Arabic release notes.
+3. Increment the VERSION cache key in sw.js so clients can receive the new shell.
+4. Validate JavaScript syntax, especially every inline script in index.html and admin.html.
+5. Push changes to main and wait for GitHub Actions.
+6. Confirm the successful run's head_sha matches the current main branch commit SHA before announcing availability.
+
+Supabase protection:
+- Do not replace config.js.
+- Do not run schema.sql or migrations on production.
+- Do not change Supabase project settings, Auth, RLS, Storage, functions, tables, or existing data without explicit approval.
+- Never put service-role keys or other secrets in frontend files or GitHub.
