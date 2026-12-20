@@ -729,7 +729,7 @@ const VIEWS = {
   },
   async settings() {
     const w = el('div'), b = el('div', 'form'); const row = (k, v) => { const d = el('div'); d.append(el('label', '', k), el('div', '', v)); b.append(d); };
-    row('عنوان Supabase', SUPABASE_URL); row('دورك', { super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role]); row('إصدار الواجهة', 'WASL v1.3.5'); row('إشعارات Push', 'غير مفعّلة');
+    row('عنوان Supabase', SUPABASE_URL); row('دورك', { super_admin: 'مدير عام', admin: 'مدير', moderator: 'مشرف' }[role]); row('إصدار الواجهة', 'WASL v2.6.0'); row('إشعارات Push', 'غير مفعّلة');
     const bg = el('div', 'form'), file = el('input'), preview = el('img');
     file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; file.style.padding = '10px';
     const dims = el('div', 'form'); dims.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:10px';
