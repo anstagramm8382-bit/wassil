@@ -28,9 +28,9 @@
   window.setTimeout(function(){
     var splash=document.getElementById('splash');
     if(splash && !splash.classList.contains('hide')){
-      reveal('تأخر تشغيل وَصْل. ظهرت شاشة الدخول بدلاً من بقاء الشعار؛ أعد المحاولة بعد التحقق من الاتصال.');
+      reveal('تعذّر إكمال بدء تشغيل وَصْل. أعد تحميل الصفحة، وإذا استمرت المشكلة أرسل هذه الرسالة للدعم.');
     }
-  },12000);
+  },22000);
 })();
 </script>
 <title>WASL | وَصْل</title>
@@ -3562,7 +3562,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.3.0';
+const WASL_APP_VERSION = '2.3.1';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
