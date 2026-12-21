@@ -1586,12 +1586,12 @@ async function loadChats() {
     const seen = new Map();
     const profileIds=[...new Set([...otherOf.values(),...visibleMsgs.map(m=>m.sender_id)])];
     const seenIds=[...new Set(otherOf.values())];
+    const contactIds = new Set(); contactIdSet = contactIds;
     await Promise.all([
       ensureProfiles(profileIds),
-      (async()=>{try{(await chunked(seenIds,60,async part=>(await sb.from('wasl_profiles').select('id,last_seen,show_last_seen').in('id',part)).data)).forEach(r=>seen.set(r.id,r));}catch(_){}})()
+      (async()=>{try{(await chunked(seenIds,60,async part=>(await sb.from('wasl_profiles').select('id,last_seen,show_last_seen').in('id',part)).data)).forEach(r=>seen.set(r.id,r));}catch(_){}})(),
+      (async()=>{try{const {data:contacts}=await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`);(contacts||[]).filter(x=>x.owner_id===me.id||x.contact_id===me.id).forEach(x=>contactIds.add(x.owner_id===me.id?x.contact_id:x.owner_id));}catch(_){}})()
     ]);
-    const contactIds = new Set(); contactIdSet = contactIds;
-    try { const { data: contacts } = await sb.from('wasl_contacts').select('owner_id,contact_id').eq('status','accepted').or(`owner_id.eq.${me.id},contact_id.eq.${me.id}`); (contacts || []).filter(x=>x.owner_id===me.id||x.contact_id===me.id).forEach(x => contactIds.add(x.owner_id === me.id ? x.contact_id : x.owner_id)); contactIdSet = contactIds; } catch (_) {}
     const next = new Map();
     // لا تعرض المحادثات المباشرة الفارغة التي أُنشئت بمجرد فتح ملف مستخدم؛ اعرض فقط محادثة فيها رسالة فعلية. المجموعات تبقى ظاهرة حتى قبل أول رسالة.
     const activeRows = rows.filter(r => !!r.wasl_conversations.is_group || lastOf.has(r.conversation_id));
@@ -1957,7 +1957,7 @@ function setNav(n) {
 }
 
 /* ===== الصفحة الرئيسية: القصص + منشورات من تتابعهم (قراءة فقط من wasl_posts الحالية، بلا تغيير في قاعدة البيانات) ===== */
-let FEED_BUSY = false; const SOCIAL = new Map(); let SOCIAL_OK = true;
+let FEED_BUSY = false, FEED_LAST_LOAD = 0; const SOCIAL = new Map(); let SOCIAL_OK = true;
 async function loadSocial(ids) {
   if (!ids.length || !SOCIAL_OK) return;
   const { data, error } = await sb.rpc('wasl_post_counts', { p_ids: ids });
@@ -2141,6 +2141,7 @@ function openFeedComposer(refresh) {
 async function renderFeed() {
   renderFeedStories();
   const list = $('feedList'); if (!list || !me || FEED_BUSY) return;
+  if (list.children.length && Date.now() - FEED_LAST_LOAD < 20000) return;
   FEED_BUSY = true;
   const cbox=$('feedCompose');if(cbox)cbox.replaceChildren();
   try {
@@ -2150,11 +2151,14 @@ async function renderFeed() {
     if (error) { if (postsMissing(error)) POSTS_OK = false; list.append(el('div', 'pfx-empty', POSTS_OK ? fe(error) : 'المنشورات غير مفعّلة بعد على هذا الخادم.')); return; }
     const posts = data || [];
     const missing = [...new Set(posts.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
-    if (missing.length) { const { data: ps } = await sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing); (ps || []).forEach(x => PP.set(x.id, x)); }
-    await loadStaffIds(posts.map(x => x.author_id));
-    await loadSocial(posts.map(x => x.id));
+    await Promise.all([
+      missing.length ? sb.from('wasl_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', missing).then(({data:ps}) => (ps || []).forEach(x => PP.set(x.id, x))) : Promise.resolve(),
+      loadStaffIds(posts.map(x => x.author_id)),
+      loadSocial(posts.map(x => x.id))
+    ]);
+    FEED_LAST_LOAD = Date.now();
     if (!posts.length) { list.append(el('div', 'pfx-empty', 'لا توجد منشورات بعد. شارك أول منشور أو تابع حسابات لترى منشوراتها هنا.')); return; }
-    const refresh = () => { FEED_BUSY = false; renderFeed(); };
+    const refresh = () => { FEED_BUSY = false; FEED_LAST_LOAD = 0; renderFeed(); };
     posts.forEach(po => { const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' }); list.append(feedPostNode(po, u, refresh)); });
   } catch (e) { list.replaceChildren(el('div', 'pfx-empty', fe(e))); }
   finally { FEED_BUSY = false; }
@@ -2173,14 +2177,13 @@ async function renderReels() {
   if (error) { list.append(el('div', 'pfx-empty', fe(error))); return; }
   const mediaItems = (data || []).filter(x => /\.(mp4|webm|mov|jpe?g|png|webp|gif|avif)$/i.test(x.media_path || '')).slice(0, 40);
   if (!mediaItems.length) { list.append(el('div', 'pfx-empty', 'ماكو صور أو فيديوهات حالياً. انشر صورة أو فيديو من الصفحة الرئيسية وراح يظهر هنا.')); return; }
-  const reelAuthorIds = [...new Set(mediaItems.map(x => x.author_id))].filter(id => id !== me.id);
-  if (reelAuthorIds.length) {
-    const { data: ps, error: profileError } = await sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', reelAuthorIds);
-    if (profileError) console.warn('WASL reel profile badges:', profileError);
-    (ps || []).forEach(x => PP.set(x.id, { ...(PP.get(x.id)||{}), ...x, is_verified: x.is_verified === true }));
-  }
+  const reelAuthorIds = [...new Set(mediaItems.map(x => x.author_id))].filter(id => id !== me.id && !PP.get(id));
+  await Promise.all([
+    reelAuthorIds.length ? sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').in('id', reelAuthorIds).then(({data:ps,error:profileError}) => { if(profileError)console.warn('WASL reel profile badges:',profileError);(ps||[]).forEach(x=>PP.set(x.id,{...(PP.get(x.id)||{}),...x,is_verified:x.is_verified===true})); }) : Promise.resolve(),
+    loadStaffIds(mediaItems.map(x => x.author_id)),
+    loadSocial(mediaItems.map(x => x.id))
+  ]);
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
-  await loadStaffIds(mediaItems.map(x => x.author_id)); await loadSocial(mediaItems.map(x => x.id));
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   mediaItems.forEach(po => {
     const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
@@ -4253,7 +4256,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.2';;
+const WASL_APP_VERSION = '2.18.3';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
