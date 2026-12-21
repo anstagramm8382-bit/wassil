@@ -1612,6 +1612,7 @@ function lastText(c) {
   else if (m.moderation_status === 'removed') t = 'تمت إزالة المحتوى';
   else if (m.kind === 'image') t = '📷 صورة'; else if (m.kind === 'video') t = '🎥 فيديو'; else if (m.kind === 'audio') t = '🎤 رسالة صوتية';
   else if (m.kind === 'file') t = '📄 ' + (m.media_name || 'ملف'); else t = m.body || '';
+  if (c.conv?.is_system) return 'نظام وَصْل: ' + t;
   if (m.sender_id === me.id) return 'أنت: ' + t;
   if (c.is_group) { const p = PP.get(m.sender_id); return (p ? (p.display_name || p.username) : '') + ': ' + t; }
   return t;
@@ -2497,7 +2498,7 @@ async function notifyIncoming(m) {
   if (m.moderation_status !== 'approved') return;
   const c = chats.get(m.conversation_id); if (c && c.pref.muted) return;
   await ensureProfiles([m.sender_id]); const sp = PP.get(m.sender_id), who = sp ? (sp.display_name || sp.username) : 'مستخدم';
-  const title = c ? c.name : who, body = (c && c.is_group ? who + ': ' : '') + msgPreview(m);
+  const title = c?.conv?.is_system ? 'نظام وَصْل' : (c ? c.name : who), body = (c?.conv?.is_system ? '' : (c && c.is_group ? who + ': ' : '')) + msgPreview(m);
   if (document.hidden) { ding(); buzz(); return; }
   showBanner({ title, body, uid: m.sender_id, grp: !!(c && c.is_group), onTap: () => { const cc = chats.get(m.conversation_id); if (cc) { setNav('home'); openChat(cc); } } });
   ding(); buzz();
@@ -2737,14 +2738,13 @@ function buildPublicProfileHeader(u, leaveProfile) {
   const avw=el('div','pfx-avwrap'),ring=el('div','pfx-ring');ring.append(avatar(u,118));avw.append(ring);head.append(actions,avw);
   const info=el('div','pfx-info');const statusEl=el('div','pfx-status','ملف شخصي على وَصْل');info.append(statusEl);
   const identity=el('div','pfx-identity-glow'),nm=el('div','pfx-name');nm.append(el('span','',u.display_name||visibleId));if(u.is_verified)nm.append(el('i','vb'));identity.append(nm);
-  identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));info.append(identity);
+  identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));identity.append(createCompactXpBadge(u.id));info.append(identity);
   const meta=el('div','pfx-meta');if(u.location_text){const m=el('span');m.append(ic('map-pin'),document.createTextNode(u.location_text));meta.append(m);}if(u.location_text&&u.website_url)meta.append(el('span','sep'));if(u.website_url&&/^https:\/\//i.test(u.website_url)){const a=el('a');a.href=u.website_url;a.target='_blank';a.rel='noopener noreferrer';a.append(ic('link'),document.createTextNode(u.website_url));meta.append(a);}if(!meta.childNodes.length&&u.created_at)meta.append(el('span','','انضممت '+new Date(u.created_at).toLocaleDateString('ar',{year:'numeric',month:'long'})));info.append(meta);
   const stats=el('div','pfx-stats'),stat=(n,label)=>{const b=el('div','pfx-stat'),num=el('b','',n);b.append(num,el('span','',label));stats.append(b);return num;};
   stats.style.gridTemplateColumns='repeat(auto-fit,minmax(68px,1fr))';
-  const postNum=stat('—','منشور'),followerNum=stat('—','متابعين'),followingNum=stat('—','يتابع'),xpNum=stat('—','XP');
+  const postNum=stat('—','منشور'),followerNum=stat('—','متابعين'),followingNum=stat('—','يتابع');
   sb.from('wasl_posts').select('id',{count:'exact',head:true}).eq('author_id',u.id).then(({count})=>{if(stats.isConnected&&count!=null)postNum.textContent=nfmt(count);}).catch(()=>{});
   if(FOLLOW_OK)followStats(u.id).then(st=>{if(st&&stats.isConnected){followerNum.textContent=nfmt(st.followers);followingNum.textContent=nfmt(st.following);}}).catch(()=>{});
-  sb.from('wasl_xp_stats').select('total_xp').eq('user_id',u.id).maybeSingle().then(({data,error})=>{if(!error&&stats.isConnected)xpNum.textContent=(Number(data?.total_xp)||0).toLocaleString('ar-u-nu-latn');}).catch(()=>{});
   if(FOLLOW_OK&&FOLLOW_LISTS_OK&&!isSelf){[[followerNum,'followers'],[followingNum,'following']].forEach(([n,k])=>{const b=n.parentNode;b.classList.add('fl-click');b.setAttribute('role','button');b.tabIndex=0;b.onclick=()=>followListSheet(k,u);});}
   const ver=el('div','pfx-ver'+(u.is_verified?'':' todo')),shield=el('span','shield');shield.append(ic('shield-check'));const vt=el('div');if(u.is_verified)vt.append(el('b','','مستخدم موثّق'),el('small','','حساب رسمي في وَصْل'));else vt.append(el('b','','ملف شخصي على وَصْل'),el('small','','يمكنك متابعة هذا الحساب والتواصل معه'));ver.append(shield,vt);
   const tabs=el('div','pfx-tabs'),pane=el('div','pfx-pane'),btns={};
@@ -2883,6 +2883,7 @@ function openAbout(){
   },true);
 }
 function waslXpLevel(xp){const levels=[{min:0,max:50,label:'مبتدئ'},{min:50,max:150,label:'نشيط'},{min:150,max:300,label:'متفاعل'},{min:300,max:600,label:'محترف'},{min:600,max:1000,label:'أسطوري'},{min:1000,max:1000000000,label:'VIP'}];const l=levels.find(x=>xp>=x.min&&xp<x.max)||levels[levels.length-1];return {...l,progress:l.max>=1000000000?100:Math.max(0,Math.min(100,Math.round((xp-l.min)/(l.max-l.min)*100))),next:l.max>=1000000000?null:l.max};}
+function createCompactXpBadge(userId){const wrap=el('div','pfx-xp-mini');wrap.style.cssText='display:flex;align-items:center;gap:7px;width:max-content;max-width:100%;margin:8px auto 0;padding:5px 9px;border:1px solid rgba(135,160,220,.25);border-radius:999px;background:rgba(70,95,145,.16);font-size:11px;line-height:1.2;color:var(--tx)';const icon=el('span','','⚡');icon.style.fontSize='12px';const value=el('b','','— XP');value.style.cssText='font-size:11px;white-space:nowrap';const level=el('span','mut','مبتدئ');level.style.cssText='font-size:10px;white-space:nowrap';const track=el('span');track.style.cssText='display:block;width:42px;height:3px;border-radius:9px;background:var(--line);overflow:hidden;flex:none';const fill=el('i');fill.style.cssText='display:block;width:0;height:100%;border-radius:9px;background:linear-gradient(90deg,#22c55e,#8b5cf6)';track.append(fill);wrap.append(icon,value,level,track);sb.from('wasl_xp_stats').select('total_xp').eq('user_id',userId).maybeSingle().then(({data,error})=>{if(error||!wrap.isConnected)return;const n=Number(data?.total_xp)||0,l=waslXpLevel(n);value.textContent=n.toLocaleString('ar-u-nu-latn')+' XP';level.textContent=l.label;fill.style.width=l.progress+'%';}).catch(()=>{});return wrap;}
 function renderProfile() {
   const p = $('p-prof'); p.replaceChildren();
   const page = el('div', 'pf-page');
@@ -2952,7 +2953,7 @@ function renderProfile() {
   const settingsWrap = el('div', 'pfx-more hide');
   const toggleSettings = () => { settingsWrap.classList.toggle('hide'); if (!settingsWrap.classList.contains('hide')) settingsWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const pfx = buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleId });
-  const xpCard=el('div','pf-card pf-xp-compact');xpCard.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:5px;padding:10px 13px;margin:8px 0 12px';const xpHead=el('div','vrow'),xpIcon=el('span','pf-ico');xpIcon.style.cssText='width:28px;height:28px;min-width:28px';xpIcon.append(ic('zap'));xpHead.append(xpIcon,el('b','','نقاط النشاط'));const xpValue=el('b','','— XP');xpValue.style.cssText='font-size:19px;line-height:1.2;white-space:nowrap';const xpLevel=el('div','mut','جارٍ تحميل المستوى…');xpLevel.style.cssText='font-size:12px;grid-column:1';const xpTrack=el('div');xpTrack.style.cssText='grid-column:1 / -1;height:5px;border-radius:99px;background:var(--line);overflow:hidden';const xpFill=el('i');xpFill.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#8b5cf6);border-radius:99px';xpTrack.append(xpFill);const xpNext=el('small','mut','');xpNext.style.cssText='font-size:11px;text-align:left;grid-column:2;grid-row:2;white-space:nowrap';xpCard.append(xpHead,xpValue,xpLevel,xpTrack,xpNext);if(!isStaff)sb.from('wasl_xp_stats').select('total_xp').eq('user_id',me.id).maybeSingle().then(({data,error})=>{if(error)return;const n=Number(data?.total_xp)||0,l=waslXpLevel(n);xpValue.textContent=n.toLocaleString('ar-u-nu-latn')+' XP';xpLevel.textContent='المستوى: '+l.label;xpFill.style.width=l.progress+'%';xpNext.textContent=l.next?'متبقي '+Math.max(0,l.next-n)+' XP':'أعلى مستوى';}).catch(()=>{});
+
 
   // ── حالة التوثيق ──
   const vc = el('div', 'pf-card pf-verify');
@@ -3038,7 +3039,8 @@ function renderProfile() {
   );
   const settingsRow = el('div', 'pfx-more'); settingsRow.style.marginTop = '14px';
   settingsRow.append(row('sliders', 'الإعدادات والخصوصية', 'الإشعارات، الأمان، التطبيق، الحساب', toggleSettings, 'c2'));
-  page.append(pfx); if(!isStaff) page.append(xpCard); page.append(ec, settingsRow, settingsWrap);
+  if(!isStaff) pfx.querySelector('.pfx-identity-glow')?.append(createCompactXpBadge(me.id));
+  page.append(pfx, ec, settingsRow, settingsWrap);
   p.append(page);
 }
 
@@ -3419,7 +3421,7 @@ async function openChat(c) {
   cur = c; $('chat').dataset.chatTheme = c.pref?.chat_theme || 'default'; c.unread = 0; markChatNotifs(c.id); renderPills(); setReply(null); M = []; hasMore = false; readCounts = new Map(); readersByMessage = new Map(); pinnedMessages = []; renderPinnedBar(); $('emoji').classList.add('hide');
   $('cav').replaceChildren(c.is_group ? groupAvatar(c.conv, 42) : avatar(c.op || { name: c.name }, 42, c.online));
   $('title').replaceChildren(nameNode(c.name, c.verified));$('audioCall').classList.toggle('hide',!!c.is_group);$('videoCall').classList.toggle('hide',!!c.is_group);
-  $('chatStatus').className = ''; $('msgs').replaceChildren(); updateStatus();
+  $('chatStatus').className = ''; $('msgs').replaceChildren(); $('form').classList.toggle('hide', !!c.conv?.is_system); $('cmore').classList.toggle('hide', !!c.conv?.is_system); updateStatus(); if(c.conv?.is_system) $('chatStatus').textContent='رسالة ترحيب من نظام وَصْل';
   $('app').classList.add('open'); if (!(history.state && history.state.chat)) history.pushState({ chat: 1 }, '');
   renderLists(); clearInterval(typingPoll); typingActive = false;
   const id = c.id;
@@ -3498,7 +3500,7 @@ function bubble(m) {
   const mine = m.sender_id === me.id, row = el('div', 'row ' + (mine ? 'me' : 'o')); row.dataset.id = m.id;
   const d = el('div', 'm ' + (mine ? 'me' : 'o') + (m.moderation_status === 'pending' ? ' pend' : ''));
   const sp = PP.get(m.sender_id), grp = cur && cur.is_group && !mine;
-  if (grp) { const w = el('div', 'who'); const nick = cur.memberNicknames?.get(m.sender_id); const nn = nameNode(dispName(sp) + (nick ? ' · ' + nick : ''), sp?.is_verified); nn.style.fontSize = '13px'; w.append(nn); d.append(w); }
+  if (grp) { const w = el('div', 'who'); const nick = cur.memberNicknames?.get(m.sender_id); const senderLabel = cur.conv?.is_system ? 'نظام وَصْل' : (dispName(sp) + (nick ? ' · ' + nick : '')); const nn = nameNode(senderLabel, cur.conv?.is_system || sp?.is_verified); nn.style.fontSize = '13px'; w.append(nn); d.append(w); }
   if (mine && m.moderation_status === 'pending') pendingOwn.add(m.id);
   if (m.moderation_status === 'pending') d.append(el('div', 'st', mine ? '⏳ المحتوى بانتظار مراجعة الإدارة' : '⏳ محتوى قيد المراجعة'));
   else if (m.moderation_status === 'removed') d.append(el('div', 'st', 'تمت إزالة هذا المحتوى لمخالفته قواعد وَصْل'));
@@ -4339,7 +4341,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.13';
+const WASL_APP_VERSION = '2.18.14';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4787,7 +4789,7 @@ async function loadStaffIds(ids) {
 function paintStaffBadge(line, uid) { loadStaffIds([uid]).then(() => { if (line.isConnected && isStaffId(uid)) { line.replaceChildren(adminBadge()); line.classList.remove('hide'); } }).catch(() => {}); }
 // شرط المتابعة قبل بدء محادثة خاصة جديدة (واجهة). التطبيق الفعلي في قاعدة البيانات عبر migration_v22 بعد موافقتك.
 async function ensureFollowToMessage(u) {
-  if (!FOLLOW_OK || !u?.id || (me && u.id === me.id)) return true;
+  if (isStaff || !FOLLOW_OK || !u?.id || (me && u.id === me.id)) return true;
   if ([...chats.values()].some(c => !c.is_group && (c.op?.id === u.id || c.other === u.id))) return true;
   const st = await followStats(u.id);
   if (!FOLLOW_OK || (st && st.iFollow)) return true;
