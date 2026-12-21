@@ -1,0 +1,11 @@
+# يُطبَّق فقط على استضافة تدعم ملف _headers (Cloudflare Pages / Netlify) أو عند وضع Cloudflare أمام GitHub Pages.
+# GitHub Pages وحدها تتجاهل هذا الملف؛ الحماية المكافئة داخل الصفحة عبر meta CSP.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://kykmaqocfvulcaukueim.supabase.co; media-src 'self' data: blob: https://kykmaqocfvulcaukueim.supabase.co; connect-src 'self' blob: data: https://kykmaqocfvulcaukueim.supabase.co wss://kykmaqocfvulcaukueim.supabase.co https://wassil.metered.live; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests; frame-ancestors 'none'
