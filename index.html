@@ -165,7 +165,7 @@ textarea{resize:none;min-height:84px}
 .page{position:absolute;inset:0;overflow:auto;background:var(--bg);padding-bottom:24px}
 .ring{padding:3px;border-radius:50%;background:linear-gradient(135deg,var(--pri),var(--vio));flex:none}.ring .av{border:3px solid var(--bg)}
 .ring.add{background:none;border:2px dashed #3b82f6;padding:2px}
-.chead{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 8px 8px;background:var(--bg2);border-bottom:1px solid var(--line);flex:none}.call-head-btn{font-size:19px;color:var(--pri)}.call-overlay{position:fixed;inset:0;z-index:9999;background:#07111df2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff}.call-stage{width:min(100%,620px);height:min(58vh,520px);position:relative;background:#111d2c;border-radius:22px;overflow:hidden;display:grid;place-items:center}.call-remote{width:100%;height:100%;object-fit:cover}.call-local{position:absolute;right:12px;bottom:12px;width:112px;height:150px;object-fit:cover;border:2px solid #fff;border-radius:14px;background:#222}.call-actions{display:flex;gap:18px;margin-top:24px}.call-action{border:0;border-radius:50%;width:58px;height:58px;color:#fff;background:#2563eb;font-size:22px}.call-action.end{background:#dc2626}.call-action.accept{background:#16a34a}.call-caption{margin:16px 0 0;font-size:18px;font-weight:700}.call-sub{margin-top:6px;color:#b8c5d6;font-size:13px}
+.chead{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--safe-t)) 8px 8px;background:var(--bg2);border-bottom:1px solid var(--line);flex:none}.call-head-btn{font-size:19px;color:var(--pri)}.call-overlay{position:fixed;inset:0;z-index:9999;background:#07111df2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff}.call-stage{width:min(100%,620px);height:min(58vh,520px);position:relative;background:#111d2c;border-radius:22px;overflow:hidden;display:grid;place-items:center}.call-remote{width:100%;height:100%;object-fit:cover}.call-local{position:absolute;right:12px;bottom:12px;width:112px;height:150px;object-fit:cover;border:2px solid #fff;border-radius:14px;background:#222}.call-actions{display:flex;gap:18px;margin-top:24px}.call-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:64px;min-height:64px;padding:8px;border-radius:18px;background:#26364d;color:#fff;font:inherit;font-size:12px;font-weight:700}.call-btn i{width:25px;height:25px;display:grid;place-items:center}.call-btn i svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.call-btn.speaker-on{background:#087f72;box-shadow:0 0 0 2px #5effef55}.call-action{border:0;border-radius:50%;width:58px;height:58px;color:#fff;background:#2563eb;font-size:22px}.call-action.end{background:#dc2626}.call-action.accept{background:#16a34a}.call-caption{margin:16px 0 0;font-size:18px;font-weight:700}.call-sub{margin-top:6px;color:#b8c5d6;font-size:13px}
 .chead .who{flex:1;min-width:0;cursor:pointer}.chead .who b{display:flex;align-items:center;font-size:16px}.chead .who b .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chead small{color:var(--mut);display:block;min-height:18px;font-size:12.5px}.chead small.live{color:#6ea5ff}
 .msgs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 10px 8px;display:flex;flex-direction:column;gap:3px;background:radial-gradient(500px 380px at 85% 12%,#3b82f61f,transparent 65%),radial-gradient(520px 420px at 8% 88%,#7c5cf01f,transparent 65%),linear-gradient(180deg,#0b1330,#0a1020)}
@@ -1192,6 +1192,7 @@ let activeCall=null,callChannel=null,ringCtx=null,ringIv=0;
 const CALL_SVG={
  mic:'<svg viewBox="0 0 24 24"><use href="#i-mic-on"/></svg>',micOff:'<svg viewBox="0 0 24 24"><use href="#i-mic-off"/></svg>',
  cam:'<svg viewBox="0 0 24 24"><use href="#i-cam-on"/></svg>',camOff:'<svg viewBox="0 0 24 24"><use href="#i-cam-off"/></svg>',
+ speaker:'<svg viewBox="0 0 24 24"><use href="#i-volume-2"/></svg>',speakerOff:'<svg viewBox="0 0 24 24"><use href="#i-volume-x"/></svg>',
  flip:'<svg viewBox="0 0 24 24"><use href="#i-flip"/></svg>',end:'<svg viewBox="0 0 24 24"><use href="#i-hangup"/></svg>',ans:'<svg viewBox="0 0 24 24"><use href="#i-answer"/></svg>'
 };
 function callErr(e){
@@ -1245,9 +1246,16 @@ function callRenderActions(incoming){
   const cam=callBtn(c.camOff?'off':'',c.camOff?CALL_SVG.camOff:CALL_SVG.cam,c.camOff?'تشغيل الكاميرا':'إيقاف الكاميرا',()=>callToggleCam());cam.id='wasl-btn-cam';
   const flip=callBtn('',CALL_SVG.flip,'تبديل',()=>callFlipCamera());flip.id='wasl-btn-flip';box.append(cam,flip);
  }
+ const sp=callBtn(c.speakerOn?'speaker-on':'',c.speakerOn?CALL_SVG.speaker:CALL_SVG.speakerOff,c.speakerOn?'مكبر الصوت':'الصوت العادي',()=>callToggleSpeaker());sp.id='wasl-btn-speaker';box.append(sp);
  box.append(callBtn('end',CALL_SVG.end,'إنهاء',()=>endCall(c.caller&&!c.connected?'cancelled':'ended')));
 }
 function callSendState(){const c=activeCall;if(!c)return;addCallSignal('state',{mic:!c.muted,cam:c.type==='video'&&!c.camOff});}
+function callToggleSpeaker(){
+ const c=activeCall;if(!c)return;c.speakerOn=!c.speakerOn;
+ const out=document.getElementById(c.type==='video'?'wasl-call-remote':'wasl-call-audio');
+ if(out){out.volume=c.speakerOn?1:.35;out.muted=false;out.play?.().catch(()=>{});}
+ callRenderActions(false);toast(c.speakerOn?'تم رفع مستوى صوت الطرف الآخر':'تم خفض مستوى صوت الطرف الآخر');
+}
 function callToggleMute(){
  const c=activeCall;if(!c||!c.stream)return;c.muted=!c.muted;
  c.stream.getAudioTracks().forEach(t=>t.enabled=!c.muted);callRenderActions(false);callSendState();
@@ -1386,7 +1394,7 @@ async function startCall(type){
   const {data:session,error}=await sb.from('wasl_call_sessions').insert({conversation_id:c.id,caller_id:me.id,callee_id:peer,call_type:type}).select().single();
   if(error){stream.getTracks().forEach(t=>t.stop());throw error;}
   waslPushInvoke({ action: 'send-call', call_id: session.id }).catch(e => console.warn('WASL call push failed:', e?.message || e));
-  activeCall={id:session.id,session,caller:true,type,peer,stream,muted:false,camOff:false,facing:'user',pendingIce:[]};
+  activeCall={id:session.id,session,caller:true,type,peer,stream,muted:false,speakerOn:false,camOff:false,facing:'user',pendingIce:[]};
   const {data:peerProfile}=await sb.from('wasl_public_profiles').select('display_name,username,avatar_url').eq('id',peer).maybeSingle();callOverlay(peerProfile?.display_name||peerProfile?.username||c.name,false,type,peerProfile?.avatar_url);await makePeer(activeCall);await subscribeCall(session.id);
   const offer=await activeCall.pc.createOffer();await activeCall.pc.setLocalDescription(offer);await addCallSignal('offer',offer);
   const mc=activeCall;mc.ringTimer=setTimeout(()=>{if(activeCall===mc&&!mc.connected){toast('لم يرد أحد على المكالمة','err');endCall('missed');}},45000);
@@ -1396,7 +1404,7 @@ async function incomingCall(session){
  if(!session||session.callee_id!==me.id||session.status!=='ringing')return;
  if(activeCall){try{await sb.from('wasl_call_sessions').update({status:'rejected',ended_at:new Date().toISOString()}).eq('id',session.id);}catch(_){}return;}
  const {data:p}=await sb.from('wasl_profiles').select('id,username,display_name,avatar_url').eq('id',session.caller_id).maybeSingle();
- activeCall={id:session.id,session,caller:false,type:session.call_type,peer:session.caller_id,stream:null,muted:false,camOff:false,facing:'user',pendingIce:[]};
+ activeCall={id:session.id,session,caller:false,type:session.call_type,peer:session.caller_id,stream:null,muted:false,speakerOn:false,camOff:false,facing:'user',pendingIce:[]};
  callOverlay(p?.display_name||p?.username||'مستخدم',true,session.call_type,p?.avatar_url);ringStart();await subscribeCall(session.id);
  const mc=activeCall;mc.ringTimer=setTimeout(()=>{if(activeCall===mc&&!mc.connected&&!mc.accepted)endCall('missed');},50000);
 }
@@ -4226,7 +4234,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.0';
+const WASL_APP_VERSION = '2.18.1';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
