@@ -2482,30 +2482,49 @@ async function openWASLSharedProfile() {
     userCard(full || u);
   } catch (e) { console.warn('WASL shared profile failed:', e?.message || e); }
 }
+async function openWASLChatFromPush(cid) {
+  if (!me || !cid) return false;
+  try {
+    const [{data: member,error:memberError},{data: pref}] = await Promise.all([
+      sb.from('wasl_members').select('*,wasl_conversations(*)').eq('user_id',me.id).eq('conversation_id',cid).maybeSingle(),
+      sb.from('wasl_conversation_preferences').select('conversation_id,pinned,archived,muted,favorite,chat_theme,disappearing_seconds').eq('user_id',me.id).eq('conversation_id',cid).maybeSingle()
+    ]);
+    if(memberError || !member?.wasl_conversations) return false;
+    const cv=member.wasl_conversations; let other=null,op=null;
+    if(!cv.is_group){
+      const {data:otherRow}=await sb.from('wasl_members').select('user_id').eq('conversation_id',cid).neq('user_id',me.id).maybeSingle();
+      other=otherRow?.user_id||null;
+      if(other){
+        const {data:profile}=await sb.from('wasl_public_profiles').select('id,username,display_name,avatar_url,is_verified,friend_id').eq('id',other).maybeSingle();
+        op=profile||null;if(op)PP.set(other,op);
+      }
+    }
+    const name=cv.is_group?(cv.name||'مجموعة'):dispName(op||{username:'محادثة'});
+    const chat={id:cid,is_group:!!cv.is_group,conv:cv,member,other,op,online:false,lastSeen:null,canSeeLastSeen:false,pref:pref||{},last:null,unread:0,name,verified:!cv.is_group&&!!op?.is_verified};
+    history.replaceState({},'',location.pathname);
+    setNav('home');await openChat(chat);return true;
+  } catch(e){console.warn('WASL push chat routing:',e?.message||e);return false;}
+}
 async function openWASLFromPush() {
   const params = new URLSearchParams(location.search), cid = params.get('openChat'), contacts = params.get('openContacts'), callId = params.get('openCall'), postId = params.get('openPost');
   const sharedU = (params.get('u') || '').replace(/^@/, '');
   if (sharedU && /^[A-Za-z0-9._-]{1,32}$/.test(sharedU)) { history.replaceState({}, '', location.pathname); try { sessionStorage.setItem('wasl_open_profile', sharedU); } catch (_) {} }
   openWASLSharedProfile();
   if(postId && /^[0-9a-f-]{20,}$/i.test(postId)){history.replaceState({},'',location.pathname);let postTries=0;const postTimer=setInterval(()=>{postTries++;if(!me)return;if(nav!=='feed')setNav('feed');const target=document.querySelector('[data-post-id="'+postId+'"]');if(target){clearInterval(postTimer);target.scrollIntoView({behavior:'smooth',block:'center'});target.style.outline='2px solid var(--pri)';setTimeout(()=>target.style.outline='',2200);}else if(postTries===35){clearInterval(postTimer);toast('المنشور غير متاح حالياً أو لم يعد ظاهراً في الصفحة','err');}},300);return;}
-   if (!cid && !contacts && !callId) return;
-  let tries = 0;
-  const timer = setInterval(async () => {
-    tries++;
-    if (me && callId) {
-      clearInterval(timer);
-      history.replaceState({}, '', location.pathname);
-      const { data: call } = await sb.from('wasl_call_sessions').select('*').eq('id', callId).eq('callee_id', me.id).eq('status', 'ringing').maybeSingle();
-      if (call) await incomingCall(call);
-      else if (cid) { const chat = chats.get(cid); if (chat) { setNav('home'); openChat(chat); } }
-      return;
-    }
-    if (contacts && me) { clearInterval(timer); history.replaceState({}, '', location.pathname); setNav('contacts'); return; }
-    const chat = cid && chats.get(cid);
-    if (chat) { clearInterval(timer); history.replaceState({}, '', location.pathname); setNav('home'); openChat(chat); return; }
-    if (tries >= 30) { clearInterval(timer); history.replaceState({}, '', location.pathname); }
-  }, 350);
+  if (!cid && !contacts && !callId) return;
+  if (callId && /^[0-9a-f-]{36}$/i.test(callId)) {
+    history.replaceState({}, '', location.pathname);
+    const {data:call}=await sb.from('wasl_call_sessions').select('*').eq('id',callId).eq('callee_id',me.id).eq('status','ringing').maybeSingle();
+    if(call){await incomingCall(call);return;}
+  }
+  if (contacts) { history.replaceState({}, '', location.pathname); setNav('contacts'); return; }
+  if (cid && /^[0-9a-f-]{36}$/i.test(cid)) {
+    history.replaceState({}, '', location.pathname);
+    const opened=await openWASLChatFromPush(cid);
+    if(!opened) toast('تعذّر فتح المحادثة من الإشعار. اسحب للتحديث وحاول مرة أخرى.','err');
+  }
 }
+
 async function refreshAccount(first) {
   if (!me) return;
   const { data } = await sb.from('wasl_profiles').select('is_verified,friend_id').eq('id', me.id).maybeSingle(); if (!data) return;
@@ -4234,7 +4253,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.1';
+const WASL_APP_VERSION = '2.18.2';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
