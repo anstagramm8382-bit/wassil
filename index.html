@@ -1880,7 +1880,7 @@ function peopleSearch(v0) {
     const v=cleanSearch(v0);if(!v||qv()!==v0)return;
     const {data,error}=await searchProfiles(v0,20);
     if(qv()!==v0)return;
-    const p=$('p-chats');if(error){p.append(el('div','empty',fe(error)));return;}if(!data?.length)return;
+    const p=$('p-chats');if(error){p.append(el('div','empty',fe(error)));return;}if(!data?.length){p.append(el('div','empty','لا توجد نتائج مطابقة. تأكد من المعرّف أو جرّب اسماً آخر.'));return;}
     await loadStaffIds(data.map(u=>u.id)).catch(()=>{});if(qv()!==v0)return;
     p.append(el('div','sec-h','أشخاص'));
     data.forEach(u=>p.append(searchPersonNode(u,u.id===me.id,()=>u.id===me.id?setNav('prof'):userCard(u))));
@@ -4299,10 +4299,10 @@ function showFirstOpenInstallPrompt() {
     sh.append(install, later);
   }, true);
 }
-setTimeout(showFirstOpenInstallPrompt, 1400);
+// لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.5';;
+const WASL_APP_VERSION = '2.18.8';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
