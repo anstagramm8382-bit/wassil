@@ -820,7 +820,7 @@ let me, prof, cur = null, M = [], hasMore = false, loadingMore = false, reply = 
 let pinnedMessages = [];
 let listReadIds = new Set();
 let readCounts = new Map(), readersByMessage = new Map(), canViewReceiptDetails = false, typingTimer = 0, typingPoll = 0, typingActive = false, showArch = false, tab = 'chats', nav = 'home', isStaff = false;
-let rtChan = null, rtRetryTimer = 0, rtRetryDelay = 1000, listTimer = 0, loadingChats = false, again = false, rec = null, SG = [], lastDay = '';
+let rtChan = null, rtRetryTimer = 0, rtRetryDelay = 1000, listTimer = 0, loadingChats = false, again = false, rec = null, SG = [], lastDay = '', staffGateChecked = false;
 applyHomeBackground();
 
 // ---------- utils ----------
@@ -1144,7 +1144,7 @@ async function boot() {
   // لا نؤخر فتح التطبيق بانتظار صلاحية الإيصالات؛ تُحمّل في الخلفية.
   sb.rpc('wasl_can_view_receipt_details').then(({ data, error }) => { if (!error) canViewReceiptDetails = !!data; }).catch(() => {});
   sb.rpc('wasl_xp_daily_checkin').then(({error})=>{if(error)console.warn('WASL XP daily check-in:',error.message);}).catch(()=>{});
-  sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle().then(({ data }) => { isStaff = !!data; $('adminSwitch').classList.toggle('hide', !isStaff); if (nav === 'prof') renderProfile(); }, () => {});
+  sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle().then(({ data, error }) => { if(!error) staffGateChecked=true; isStaff = !!data; $('adminSwitch').classList.toggle('hide', !isStaff); if (nav === 'prof') renderProfile(); }, () => {});
   checkBan(); loadChats(); loadStories(); startRealtime(); syncFollowNotifs(); syncContactNotifs(); setTimeout(openWASLFromPush, 500);
   const ping = () => sb.from('wasl_profiles').update({ last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
   ping(); refreshAccount(true); setInterval(() => { if (!document.hidden) { ping(); refreshAccount(); checkBan(); loadStories(); syncFollowNotifs(); syncContactNotifs(); } }, 60000);
@@ -2738,7 +2738,7 @@ function buildPublicProfileHeader(u, leaveProfile) {
   const avw=el('div','pfx-avwrap'),ring=el('div','pfx-ring');ring.append(avatar(u,118));avw.append(ring);head.append(actions,avw);
   const info=el('div','pfx-info');const statusEl=el('div','pfx-status','ملف شخصي على وَصْل');info.append(statusEl);
   const identity=el('div','pfx-identity-glow'),nm=el('div','pfx-name');nm.append(el('span','',u.display_name||visibleId));if(u.is_verified)nm.append(el('i','vb'));identity.append(nm);
-  identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));identity.append(createCompactXpBadge(u.id));info.append(identity);
+  identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));if(u.id!==me.id)identity.append(createCompactXpBadge(u.id));info.append(identity);
   const meta=el('div','pfx-meta');if(u.location_text){const m=el('span');m.append(ic('map-pin'),document.createTextNode(u.location_text));meta.append(m);}if(u.location_text&&u.website_url)meta.append(el('span','sep'));if(u.website_url&&/^https:\/\//i.test(u.website_url)){const a=el('a');a.href=u.website_url;a.target='_blank';a.rel='noopener noreferrer';a.append(ic('link'),document.createTextNode(u.website_url));meta.append(a);}if(!meta.childNodes.length&&u.created_at)meta.append(el('span','','انضممت '+new Date(u.created_at).toLocaleDateString('ar',{year:'numeric',month:'long'})));info.append(meta);
   const stats=el('div','pfx-stats'),stat=(n,label)=>{const b=el('div','pfx-stat'),num=el('b','',n);b.append(num,el('span','',label));stats.append(b);return num;};
   stats.style.gridTemplateColumns='repeat(auto-fit,minmax(68px,1fr))';
@@ -4236,6 +4236,7 @@ function createGroupEvent(c,refresh,sh){
 
 // ---------- connectivity & lifecycle ----------
 function setOnline() { $('offline').classList.toggle('hide', navigator.onLine); }
+setOnline();
 addEventListener('offline', setOnline);
 addEventListener('online', () => { setOnline(); if (me) { loadChats(); startRealtime(); if (cur) refreshChatPresence(); } });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { loadChats(); if (cur) { refreshChatPresence(); syncCurrentChatAfterReconnect(); sb.rpc('wasl_mark_conversation_read', { p_conversation: cur.id }).then(()=>{},()=>{}); } if (!rtChan) startRealtime(); } });
@@ -4341,7 +4342,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.14';
+const WASL_APP_VERSION = '2.18.15';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -4789,6 +4790,7 @@ async function loadStaffIds(ids) {
 function paintStaffBadge(line, uid) { loadStaffIds([uid]).then(() => { if (line.isConnected && isStaffId(uid)) { line.replaceChildren(adminBadge()); line.classList.remove('hide'); } }).catch(() => {}); }
 // شرط المتابعة قبل بدء محادثة خاصة جديدة (واجهة). التطبيق الفعلي في قاعدة البيانات عبر migration_v22 بعد موافقتك.
 async function ensureFollowToMessage(u) {
+  if (!staffGateChecked && me?.id) { const staffCheck = await sb.rpc('wasl_is_staff'); if (!staffCheck.error) { isStaff = !!staffCheck.data; staffGateChecked = true; } }
   if (isStaff || !FOLLOW_OK || !u?.id || (me && u.id === me.id)) return true;
   if ([...chats.values()].some(c => !c.is_group && (c.op?.id === u.id || c.other === u.id))) return true;
   const st = await followStats(u.id);
