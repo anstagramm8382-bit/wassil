@@ -1,0 +1,12 @@
+-- Restrict direct RPC execution of internal trigger-only functions.
+revoke all on function public.wasl_create_welcome_chat() from public, anon, authenticated;
+revoke all on function public.wasl_block_system_chat_messages() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_message() from public, anon, authenticated;
+revoke all on function public.wasl_xp_apply_ledger() from public, anon, authenticated;
+revoke all on function public.wasl_xp_auto_verification() from public, anon, authenticated;
+revoke all on function public.wasl_xp_ensure_stats() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_comment() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_post() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_post_like() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_story() from public, anon, authenticated;
+revoke all on function public.wasl_xp_on_story_reaction() from public, anon, authenticated;

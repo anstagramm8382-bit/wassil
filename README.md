@@ -23,5 +23,10 @@
 
 - `migration_v9_hide_private_chat_relationship_rpc.sql` إلى `migration_v12_reject_anonymous_auth_profiles.sql`: ترقيعات خصوصية إضافية.
 
-## مهم
-هذا الفرع يحتوي ملفات المصدر، لكنه ليس إعلاناً بأن الخدمة منشورة أو جاهزة للإنتاج. وظيفة `wasl-admin-accounts` لم تُنشر بعد، ولم يُنشأ المدير الأول، ولم يُجرَ اختبار end-to-end حي. راجع `STATUS-AND-HANDOFF.md` قبل النشر.
+## حالة النشر
+التطبيق منشور على GitHub Pages. آخر إصدار تم التحقق من ملفه الحي هو `2.18.15`. وظائف `wasl-admin-accounts` و`wasl-security` و`wasl-push` نشطة في Supabase. راجع `STATUS-AND-HANDOFF.md` و`SECURITY-AUDIT.md` لمعرفة ما تم اختباره وما لا يزال يحتاج اختباراً فعلياً.
+
+## ملاحظات أمان
+- `config.js` مخصص لمعلومات العميل العامة ومفتاح Supabase publishable فقط؛ لا تضف إليه `service_role` أو أي سر.
+- مفتاح Metered المستخدم للحصول على بيانات TURN مضمّن للعميل ومخصص لهذا الاستخدام؛ تأكد من قيوده وحصته من لوحة Metered.
+- GitHub Pages لا يطبق ملف `_headers`؛ رؤوس HTTP تحتاج استضافة تدعمها أو CDN أمام الموقع.

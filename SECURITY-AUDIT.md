@@ -1,47 +1,41 @@
-# WASL — Security audit notes (18 December 2026)
+# WASL — Security audit notes (21 December 2026)
 
-Scope: read-only inspection of the production Supabase project `kykmaqocfvulcaukueim` and source branch `wasl-release-20261218`. No production data or schema was changed during this audit.
+## Scope
+Reviewed the production Supabase project `kykmaqocfvulcaukueim`, the `main` branch of `anstagramm8382-bit/wassil`, current Edge Function source, RLS policies, storage buckets, triggers, and Supabase security/performance/health findings.
 
-## Confirmed finding: private relationship metadata exposed through an RPC
+The project is `ACTIVE_HEALTHY` on PostgreSQL 17. The live GitHub Pages release metadata reports version `2.18.15`.
 
-The database function `public.wasl_shares_chat(a uuid, b uuid)` is `SECURITY DEFINER` and its current ACL grants EXECUTE to `authenticated`. Its body accepts two arbitrary user IDs and returns whether those users share a conversation. A caller can therefore test relationships between other accounts without being one of the participants.
+## Changes applied during this audit
+1. **Admin direct messaging:** Updated the restrictive INSERT policy `wasl_messages_require_follow_for_direct` so `wasl_is_staff()` may bypass the follow requirement. The RPC `wasl_start_direct` already checks staff status server-side. A simulated authenticated super-admin transaction successfully inserted a test message and was rolled back. A regular non-following user remains blocked by the RPC.
+2. **Internal XP trigger functions:** Revoked direct EXECUTE from `PUBLIC`, `anon`, and `authenticated` for the XP trigger functions `wasl_xp_apply_ledger`, `wasl_xp_auto_verification`, `wasl_xp_ensure_stats`, `wasl_xp_on_comment`, `wasl_xp_on_post`, `wasl_xp_on_post_like`, `wasl_xp_on_story`, and `wasl_xp_on_story_reaction`. Trigger execution remains attached to the existing database triggers. The welcome-chat, system-message-guard, and message-XP trigger functions were also restricted.
+3. **Duplicate push policies:** Removed four duplicate policies from `wasl_push_subscriptions`, retaining the existing owner-scoped policies.
+4. **RLS query planning:** Recreated 17 WASL policies with `(select auth.uid())` / `(select auth.jwt())` wrappers where appropriate. The performance advisor's RLS init-plan findings fell from 20 to 3; the remaining three are on b9 tables, not WASL.
 
-Impact: it does not return message contents, but exposes private social-graph metadata.
-
-Resolution: migration `wasl_v9_hide_private_chat_relationship_rpc` was applied to production on 18 December 2026 and committed as `WASL/migration_v9_hide_private_chat_relationship_rpc.sql`. A live privilege query confirmed `authenticated_can_call=false`, `anon_can_call=false`, and `owner_can_call=true`. The function owner retains internal execution for the story visibility helper.
+All SQL test messages and temporary conversations were executed inside transactions and rolled back. No user messages or profile data were intentionally modified.
 
 ## Confirmed positive controls
+- All 52 public-schema `wasl_*` tables have RLS enabled.
+- `wasl_security_devices` and `wasl_security_events` have no RLS policies, but their table grants are restricted to `service_role`; they are intended for server-side Edge Function access only.
+- Direct `anon`/PUBLIC RLS policies were not found on the WASL tables inspected.
+- Private buckets include `wasl-chat-media`, `wasl-stories`, `wasl-instants`, and `wasl-support`. Public `wasl-avatars` and `wasl-covers` are used for public profile/avatar/cover assets.
+- The signup welcome trigger `wasl_welcome_chat_on_signup` exists on `wasl_profiles` INSERT. Its function creates a read-only system conversation and welcome message. A real fresh-account end-to-end delivery test was not performed.
+- The public client config contains a Supabase publishable key, not a service-role key. The Metered TURN credential is intentionally client-visible for its scoped TURN-credentials endpoint; its provider-side restrictions and quota should remain enabled.
+- The `wasl-admin-accounts`, `wasl-security`, and `wasl-push` Edge Functions are ACTIVE. They have `verify_jwt=false`, but protected routes manually validate the bearer token and check staff roles or the acting user. Public registration/username-availability/reset-request actions are intentionally public and validate input/rate limits.
+- XP trigger functions are no longer directly executable through PostgREST by anon/authenticated roles.
 
-- WASL tables inspected have RLS policies; conversation and message reads are scoped to membership, with sender/staff exceptions for messages.
-- Message inserts require the current user as sender, conversation membership, and no active sanction.
-- Bootstrap claim/finish functions are not executable by `authenticated`; their ACL is limited to `postgres` and `service_role`.
-- Signup rate-limit helper is not executable by `authenticated`.
-- Browser config contains only the project URL and publishable key; no service-role or secret key was found.
-- WASL storage access policies are scoped; no changes were made to `b9_*` library objects.
+## Remaining Supabase Advisor findings
+- `auth_allow_anonymous_sign_ins`: 55 findings across the shared project, including WASL and b9. WASL migration V12 prevents anonymous Auth users from receiving a WASL profile. Do not bulk-change shared policies or Auth settings without impact review.
+- `auth_leaked_password_protection`: disabled at the shared Auth level. Not changed because the Supabase project also serves other applications.
+- `authenticated_security_definer_function_executable`: 58 project-wide findings remain. The reviewed WASL RPCs generally enforce an authenticated actor, staff role, group membership, or row ownership; this lint finding is not by itself proof of an exploitable path. Do not blanket-revoke required user-facing RPCs.
+- Three RLS init-plan and three duplicate permissive-policy findings remain on b9 tables, outside this WASL-only remediation.
+- 46 unindexed foreign-key findings and 8 unused-index findings remain project-wide; several affect WASL. Index additions/removals need workload and table-size review before changing production.
 
-## Project-wide advisor warnings (do not blindly change)
+## Hosting / browser limitations
+- GitHub Pages ignores the repository `_headers` file. The page has a meta CSP, but it uses `unsafe-inline`; meta CSP cannot provide all response headers such as `X-Frame-Options`, `Referrer-Policy`, or `X-Content-Type-Options`. Earlier Mozilla Observatory results also reported missing/weak response headers. A host/CDN that applies response headers is needed for a complete header-level hardening.
+- Public fetch verified the live app title and version metadata. An interactive browser run for console/network inspection could not start in this audit because the browser-automation wallet was below zero.
+- No authenticated browser session was used. No real signup, device-to-device messaging, push delivery, or WebRTC call was tested end-to-end.
 
-- Supabase Security Advisor reports public-schema SECURITY DEFINER functions executable by authenticated users. Some are intentionally guarded by `auth.uid()`, staff-role checks, or membership checks; review individually rather than blanket-revoking them.
-- Leaked-password protection is disabled at the project Auth level. Enabling it may affect other apps sharing this Supabase project, including the existing library; do not change without assessing that shared impact.
-- Anonymous-access warnings include WASL policies and `b9_*` library policies. Do not bulk-edit these because the project is shared.
-
-## Release blockers remain
-
-- `wasl-admin-accounts` Edge Function is not deployed.
-- No WASL users or admin roles exist yet.
-- GitHub Pages release has not been verified as published.
-- End-to-end tests cannot pass until the authorized bootstrap and deployment path is available.
-
-## Follow-up source fixes
-- The client upload helper now sends the raw file body with the correct content type, URL-encodes path segments, reports useful upload errors, and obtains a fresh Supabase session token before each upload.
-- Realtime message subscription now handles INSERT, UPDATE, and DELETE events so edits, moderation status changes, and deletions propagate to open chats.
-- These are source-branch changes only; the static site has not yet been published or verified live.
-
-## Additional V10 hardening
-The `wasl_can_see_story` helper accepted a composite row argument and previously trusted its fields. Since it calls the private chat-sharing helper, a caller could attempt to forge a row and probe a relationship. Migration V10 now reloads the story by its stored ID and evaluates only the database row. A live SQL test passed a fabricated approved story with a random ID and returned `false`. The production migration and source migration file are both recorded.
-
-## V11: private story visibility helper
-The story visibility helper was moved from the exposed `public` schema into `private`. The story SELECT policy, story-view INSERT policy, and story-media storage SELECT policy now call the private helper. The old public function was dropped. Live checks confirm the public helper no longer exists, authenticated retains only the EXECUTE privilege required by RLS policies on the private helper, anonymous does not, and a forged story record returns false.
-
-## V12: reject anonymous-auth WASL profiles
-The production Auth `users` table includes `is_anonymous`. Migration V12 updates the WASL auth-user trigger to return without creating a WASL profile for anonymous Auth users, even if client-controlled user metadata claims `wasl_managed=true`. The trigger function is no longer executable directly by `public`, `anon`, or `authenticated`; it remains owned by the database for trigger execution. This change is scoped to WASL and does not alter the shared library's auth configuration.
+## Do not change without explicit approval
+- Supabase Auth settings, including leaked-password protection or anonymous sign-in settings.
+- Existing project keys, RLS policy families outside the targeted fixes, Storage buckets, or shared b9 objects.
+- User data, messages, posts, follows, or account records.
