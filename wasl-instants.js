@@ -99,6 +99,82 @@
     }, true);
   }
 
-  const top = el('button', 'ibtn'); top.type = 'button'; top.setAttribute('aria-label', 'الصور الفورية'); top.append(ic('camera')); top.onclick = inbox;
+  async function storiesHub() {
+    if (!me) return toast('سجّل الدخول أولاً', 'err');
+    let sheet;
+    const close = modal((sh) => {
+      sheet = sh;
+      sh.classList.add('wasl-story-hub');
+      sh.style.cssText = 'width:min(100%,560px);max-height:92dvh;overflow:auto;padding:18px;border-radius:24px';
+      sh.append(el('h3', '', 'الصور الفورية والقصص'));
+      sh.append(el('div', 'mut', 'قصصك وقصص المستخدمين — تختفي بعد 24 ساعة'));
+      sh.append(el('div', 'pfx-note', 'جارٍ تحميل القصص…'));
+    }, true);
+    await loadStories();
+    if (!sheet || !sheet.isConnected) return;
+    const paint = () => {
+      if (!sheet.isConnected) return;
+      const title = sheet.querySelector('h3');
+      const note = sheet.querySelector('.mut');
+      sheet.replaceChildren(title, note);
+      const actions = el('div', 'wasl-story-hub-actions');
+      actions.append(
+        button('＋ نشر قصة', () => { close(); openStoryComposer(); }),
+        button('📷 تصوير قصة', () => { close(); openStoryCamera(); }, 'btn sec')
+      );
+      sheet.append(actions);
+      const grid = el('div', 'wasl-story-hub-grid');
+      const mine = SG.findIndex(group => group[0].user_id === me.id);
+      const makeCard = (group, index, own) => {
+        const story = group && group[0];
+        const user = own ? prof : (story?.profiles || PP.get(story?.user_id) || { username: 'مستخدم' });
+        const card = el('button', 'wasl-story-hub-card');
+        card.type = 'button';
+        const ring = el('span', 'wasl-story-hub-ring' + (own ? ' own' : ''));
+        ring.append(avatar(user, 62));
+        if (own && !group) ring.append(el('i', 'wasl-story-hub-plus', '+'));
+        card.append(ring, el('b', '', own ? 'قصتي' : dispName(user)));
+        card.append(el('small', '', group ? group.length + ' قصة' : 'أضف أول قصة'));
+        card.onclick = () => {
+          close();
+          if (group) openStory(index, 0);
+          else openStoryComposer();
+        };
+        grid.append(card);
+      };
+      makeCard(mine >= 0 ? SG[mine] : null, mine, true);
+      SG.forEach((group, index) => {
+        if (group[0].user_id !== me.id) makeCard(group, index, false);
+      });
+      if (!SG.length) grid.append(el('div', 'pfx-empty', 'ماكو قصص منشورة حالياً. انشر أول قصة وابدأ!'));
+      sheet.append(el('div', 'sec-h', 'قصص المستخدمين'), grid);
+      const privateBox = el('div', 'wasl-story-hub-private');
+      privateBox.append(el('b', '', 'الصور الخاصة'), el('small', '', 'إرسال صورة لشخص محدد تُفتح مرة واحدة'));
+      privateBox.append(
+        button('الوارد الخاص', () => { close(); inbox(); }, 'btn sec'),
+        button('إرسال صورة خاصة', () => { close(); camera(); }, 'btn sec')
+      );
+      sheet.append(privateBox, button('إغلاق', close, 'btn sec'));
+    };
+    paint();
+  }
+
+  const style = document.createElement('style');
+  style.textContent = `
+    .wasl-story-hub-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+    .wasl-story-hub-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px;margin:12px 0 18px}
+    .wasl-story-hub-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 5px;border:1px solid var(--line);border-radius:16px;background:var(--sf);color:var(--tx);font:inherit}
+    .wasl-story-hub-card b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .wasl-story-hub-card small{font-size:10px;color:var(--mut)}
+    .wasl-story-hub-ring{position:relative;width:70px;height:70px;padding:3px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#00d4ff,#8b5cf6,#ff4da6)}
+    .wasl-story-hub-ring>div{border:3px solid var(--bg);border-radius:50%;overflow:hidden}
+    .wasl-story-hub-ring.own{background:linear-gradient(135deg,#e52ad7,#7738ed)}
+    .wasl-story-hub-plus{position:absolute;inset-inline-end:0;bottom:0;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;border:2px solid var(--bg);font-style:normal;font-weight:900}
+    .wasl-story-hub-private{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--sf)}
+    .wasl-story-hub-private b{width:100%}.wasl-story-hub-private small{width:100%;color:var(--mut)}
+  `;
+  document.head.append(style);
+
+  const top = el('button', 'ibtn'); top.type = 'button'; top.setAttribute('aria-label', 'الصور الفورية والقصص'); top.title = 'الصور الفورية والقصص'; top.append(ic('camera')); top.onclick = storiesHub;
   $('notifTopBtn').after(top);
 })();
