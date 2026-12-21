@@ -67,6 +67,14 @@
 #app #side #bnav [data-n="search"],#app #side #bnav #navSearchBtn{display:none!important}
 #app #side #fab{display:none!important}
 #app #side #bnav #navCreateBtn{display:flex!important}
+
+/* Definitive mobile nav: exactly five tabs, no bottom search and no floating duplicate plus. */
+#app #side #bnav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;direction:rtl!important}
+#app #side #bnav>button:not(#navChatsBtn):not(#navCreateBtn):not([data-n="feed"]):not([data-n="reels"]):not([data-n="prof"]){display:none!important}
+#app #side #bnav>button:has(use[href="#i-search"]){display:none!important}
+#app #side #bnav #navChatsBtn{display:flex!important}
+#app #side #bnav #navCreateBtn{display:flex!important}
+#app #side #fab{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./logo.svg"><link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
@@ -2208,6 +2216,7 @@ function syncNotifTop() { const b = $('notifTopBtn'); if (b) b.classList.toggle(
 (function () { const b = $('notifTopBtn'); if (b) b.onclick = () => { if (nav === 'notif') setNav('feed'); else setNav('notif'); }; })();
 function syncBnav() { syncNotifTop(); const k = nav; document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.n === k && b.dataset.n !== 'new')); }
 document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => {
+  if (b.id === 'navCreateBtn') { if (tab === 'groups') newGroup(); else newChatSheet(); return; }
   const n = b.dataset.n;
   if (n === 'groups') setHomeView('groups');
   else if (n === 'home') setHomeView('all');
