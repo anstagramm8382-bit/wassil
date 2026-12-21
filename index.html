@@ -216,6 +216,15 @@ textarea{resize:none;min-height:84px}
 .toast.err{background:#4a1d2a;border-color:#7a2d40}.toast.ok{background:#12402f;border-color:#1f6b4d}
 .banner{padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex:none}
 .banner.off{background:#5b3a12;color:#ffe2b0}.banner.ban{background:#6d1d2b;color:#fff}.banner button{background:#ffffff26;border-radius:10px;padding:4px 12px;font-weight:700;margin-inline-start:auto}
+#ban.banner{position:fixed;inset:0;z-index:1000000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:30px 24px calc(30px + env(safe-area-inset-bottom));margin:0;border:0;border-radius:0;background:radial-gradient(ellipse at 50% 20%,#52233b 0%,#171329 48%,#090d18 100%);color:#fff;text-align:center;line-height:1.9;box-shadow:none;overflow:auto}
+#ban.banner:before{content:'⛔';display:grid;place-items:center;width:88px;height:88px;border-radius:28px;background:#ff4b6e1c;border:1px solid #ff719455;font-size:46px;box-shadow:0 0 36px #ff315833}
+#ban .ban-title{font-size:25px;font-weight:900;color:#fff}
+#ban .ban-reason{max-width:520px;margin:4px 0;padding:15px 18px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff0c;color:#f6eaf0;font-size:16px}
+#ban .ban-duration{color:#ffd58b;font-weight:800}
+#ban .ban-help{max-width:460px;color:#bdc7d8;font-size:14px}
+#ban .ban-appeal{min-width:190px;margin:12px 0 0;padding:13px 22px;border:1px solid #ff8ba5;border-radius:14px;background:linear-gradient(135deg,#f04b78,#9c356e);color:#fff;font:inherit;font-weight:900}
+#ban .ban-appeal:disabled{opacity:.65}
+
 .pcover{height:140px;background:linear-gradient(135deg,#1d3a8a,#5b3fd1) center/cover}
 .pbody{padding:0 18px 20px;margin-top:-48px;position:relative}
 .profile-sections{max-width:900px;margin:0 auto;padding:12px 0 26px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
@@ -1163,14 +1172,50 @@ async function showLoginAccessSetup() {
   }
 }
 async function checkBan() {
-  const { data } = await sb.from('wasl_sanctions').select('*').eq('user_id', me.id).is('lifted_at', null);
-  const a = (data || []).find(s => ['suspend', 'ban'].includes(s.kind) && (!s.until || new Date(s.until) > new Date()));
-  const b = $('ban'); if (!a) { b.classList.add('hide'); return; }
-  nnote('san-' + a.id, 'ban', a.kind === 'ban' ? 'تم حظر حسابك' : 'تم إيقاف حسابك مؤقتاً', a.reason + (a.until ? ' — حتى ' + new Date(a.until).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' }) : ' (دائم)') + '. يمكنك تقديم اعتراض من الشريط الأحمر.', { banner: true });
-  b.classList.remove('hide'); b.replaceChildren(el('span', '', `حسابك ${a.kind === 'ban' ? 'محظور' : 'موقوف'}: ${a.reason}` + (a.until ? ' — حتى ' + new Date(a.until).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' }) : ' (دائم)')));
-  const bt = el('button', '', a.appeal ? 'تم إرسال اعتراضك' : 'اعتراض'); bt.disabled = !!a.appeal;
-  bt.onclick = async () => { const v = await ask({ title: 'اعتراض على العقوبة', fields: [{ id: 't', type: 'textarea', label: 'اكتب سبب اعتراضك', required: true }], ok: 'إرسال' }); if (!v) return; const { error } = await sb.rpc('wasl_appeal_sanction', { sid: a.id, txt: v.t }); if (error) toast(fe(error), 'err'); else toast('تم إرسال اعتراضك للإدارة', 'ok'); checkBan(); };
-  b.append(bt);
+  const b = $('ban');
+  if (!b || !me) return false;
+  b.classList.remove('hide');
+  b.setAttribute('role','dialog');
+  b.setAttribute('aria-modal','true');
+  b.replaceChildren(el('span','','جارٍ التحقق من حالة الحساب…'));
+  try {
+    const { data, error } = await waslWithTimeout(
+      sb.from('wasl_sanctions').select('id,kind,reason,until,appeal,lifted_at').eq('user_id',me.id).is('lifted_at',null),
+      10000,
+      'تعذّر التحقق من حالة الحساب بسبب بطء الاتصال.'
+    );
+    if (error) throw error;
+    const a = (data || []).find(s => ['suspend','ban'].includes(s.kind) && (!s.until || new Date(s.until) > new Date()));
+    if (!a) { b.classList.add('hide'); b.removeAttribute('aria-modal'); return false; }
+    const untilText = a.until ? 'ينتهي الحظر في ' + new Date(a.until).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}) : 'هذا الحظر دائم حتى ترفعه الإدارة.';
+    const title = el('strong','ban-title',a.kind === 'ban' ? 'تم حظر حسابك' : 'تم إيقاف حسابك مؤقتاً');
+    const reason = el('p','ban-reason',a.reason || 'لم تُضف الإدارة سبباً للحظر.');
+    const duration = el('p','ban-duration',untilText);
+    const help = el('p','ban-help','لا يمكنك استخدام وَصْل أثناء سريان هذه العقوبة. يمكنك إرسال اعتراض إلى الإدارة.');
+    b.replaceChildren(title,reason,duration,help);
+    const bt = el('button','ban-appeal',a.appeal ? 'تم إرسال اعتراضك' : 'تقديم اعتراض');
+    bt.disabled = !!a.appeal;
+    bt.onclick = async () => {
+      const v = await ask({title:'اعتراض على العقوبة',fields:[{id:'t',type:'textarea',label:'اكتب سبب اعتراضك',required:true}],ok:'إرسال'});
+      if (!v) return;
+      const {error} = await sb.rpc('wasl_appeal_sanction',{sid:a.id,txt:v.t});
+      if (error) toast(fe(error),'err');
+      else { toast('تم إرسال اعتراضك للإدارة','ok'); checkBan(); }
+    };
+    b.append(bt);
+    return true;
+  } catch (e) {
+    console.warn('WASL sanction check failed:',e?.message||e);
+    b.replaceChildren(
+      el('strong','ban-title','تعذّر التحقق من حالة الحساب'),
+      el('p','ban-reason','أوقفنا الوصول مؤقتاً لحماية الحساب إلى أن نتحقق من حالة الحظر.'),
+      el('p','ban-duration','تحقق من اتصال الإنترنت ثم أعد المحاولة.')
+    );
+    const retry=el('button','ban-appeal','إعادة المحاولة');
+    retry.onclick=()=>checkBan();
+    b.append(retry);
+    return false;
+  }
 }
 
 // ---------- realtime ----------
@@ -2183,7 +2228,6 @@ async function renderReels() {
     loadStaffIds(mediaItems.map(x => x.author_id)),
     loadSocial(mediaItems.map(x => x.id))
   ]);
-  if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   if (token !== REELS_RENDER_TOKEN || nav !== 'reels') return;
   mediaItems.forEach(po => {
     const u = po.author_id === me.id ? { id: me.id, username: prof.username, display_name: prof.display_name, avatar_url: prof.avatar_url, is_verified: prof.is_verified, friend_id: prof.friend_id } : (PP.get(po.author_id) || { id: po.author_id, username: 'user' });
@@ -4256,7 +4300,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.3';;
+const WASL_APP_VERSION = '2.18.4';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
