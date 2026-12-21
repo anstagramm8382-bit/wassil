@@ -728,7 +728,7 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button class="ibtn" id="notifTopBtn" type="button" aria-label="الإشعارات" title="الإشعارات"><svg class="ic"><use href="#i-bell"/></svg><span class="pill hide" id="notifPill"></span></button>
     </div>
     <div class="searchbar hide" id="searchbar" style="display:flex;align-items:center;gap:8px"><input id="q" placeholder="ابحث عن شخص أو محادثة…" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="hideSearchKeyboard" class="ibtn" aria-label="إخفاء لوحة المفاتيح" title="إخفاء لوحة المفاتيح" style="background:var(--sf2);font-size:20px;line-height:1">⌄</button></div>
-    <div class="tabs" id="tabs">
+    <div class="tabs" id="tabs" style="display:none!important">
       <button class="tab on" data-t="all">الكل</button>
       <button class="tab" data-t="groups">المجموعات</button>
       <button class="tab" data-t="fav">المفضلة</button>
