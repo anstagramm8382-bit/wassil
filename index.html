@@ -4302,7 +4302,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.9';;
+const WASL_APP_VERSION = '2.18.10';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
@@ -5713,6 +5713,11 @@ $('forgotpw').onclick = openPasswordReset;
     overflow-x:auto; overscroll-behavior-x:contain;
   }
 }
+
+/* Remove ONLY the conversations shortcut from the top icon bar; keep bottom navigation intact. */
+#app #side .topbar :is(button,a):has(svg use[href="#i-msg"]),
+#app #side .topbar :is(button,a)[aria-label*="المحادثات"],
+#app #side .topbar :is(button,a)[title*="المحادثات"]{display:none!important}
 </style>
 
 </body>
