@@ -204,7 +204,7 @@ textarea{resize:none;min-height:84px}
 .emoji button{font-size:24px;padding:4px;border-radius:10px}.emoji button:hover{background:#ffffff12}
 .cempty{display:none;flex:1;place-items:center;text-align:center;color:var(--mut);background:var(--bg)}.cempty img{width:110px;border-radius:26px;margin-bottom:12px}
 .ov{position:fixed;inset:0;background:#02060fcc;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);z-index:60;display:flex;align-items:flex-end;justify-content:center;animation:fade .18s ease both}
-.ov.mid{align-items:center;padding:16px}
+.ov.mid{align-items:center;padding:16px}.ov.appeal-modal{z-index:1000001}
 @keyframes fade{from{opacity:0}}
 .sheet{background:var(--bg2);border:1px solid var(--line);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:16px 16px calc(16px + var(--safe-b));max-height:90vh;overflow:auto;animation:up .25s cubic-bezier(.3,.8,.3,1) both}
 .ov.mid .sheet{border-radius:24px;padding-bottom:16px}
@@ -1195,7 +1195,10 @@ async function checkBan() {
     const bt = el('button','ban-appeal',a.appeal ? 'تم إرسال اعتراضك' : 'تقديم اعتراض');
     bt.disabled = !!a.appeal;
     bt.onclick = async () => {
-      const v = await ask({title:'اعتراض على العقوبة',fields:[{id:'t',type:'textarea',label:'اكتب سبب اعتراضك',required:true}],ok:'إرسال'});
+      const pending = ask({title:'اعتراض على العقوبة',text:'اكتب سبب اعتراضك بالتفصيل، وسيصل النص إلى قسم الاعتراضات في لوحة الإدارة.',fields:[{id:'t',type:'textarea',label:'رسالة الاعتراض',placeholder:'اشرح لماذا تعتقد أن العقوبة غير صحيحة…',required:true}],ok:'إرسال الاعتراض'});
+      const appealDialog = overlays[overlays.length - 1];
+      if (appealDialog) { appealDialog.classList.add('appeal-modal'); appealDialog.style.zIndex = '1000001'; }
+      const v = await pending;
       if (!v) return;
       const {error} = await sb.rpc('wasl_appeal_sanction',{sid:a.id,txt:v.t});
       if (error) toast(fe(error),'err');
