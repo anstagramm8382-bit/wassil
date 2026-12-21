@@ -2015,18 +2015,36 @@ function openPostComments(po, owner, onCount) {
 }
 function renderFeedStories() { const h = $('feedStories'); if (!h || !me) return; h.replaceChildren(); try { renderStoryStrip('feedStories'); } catch (_) {} }
 function openFeedUser(u) { if (u && u.id && u.id !== me.id) userCard(u); else if (u && u.id === me.id) setNav('prof'); }
-function sharePostToChats(po,u,isVideo=false) {
+async function sharePostToChats(po,u,isVideo=false) {
   const base=location.origin+location.pathname;
   const postUrl=base+'?openPost='+encodeURIComponent(po.id);
   const handle='@'+(u?.friend_id||u?.username||'user');
-  const shareText=['📎 مشاركة '+(isVideo?'ريلز':'منشور')+' على وَصْل','من: '+dispName(u)+' ('+handle+')',po.body||'','افتح داخل وَصْل: '+postUrl].filter(Boolean).join('\n');
+  const shareText=['📎 مشاركة '+(isVideo?'ريلز':'منشور')+' على وَصْل','من: '+dispName(u)+' ('+handle+')',po.body||'','افتح المنشور الأصلي: '+postUrl].filter(Boolean).join('\n');
   const available=[...chats.values()].filter(c=>c&&c.id&&!c.pref?.archived).sort((a,b)=>ctime(b)-ctime(a));
   modal((sh,close)=>{
-    sh.append(el('h3','','إرسال إلى محادثة'),el('p','mut','اختر محادثة موجودة داخل وَصْل. لن يتم فتح تطبيق خارجي.'));
+    sh.append(el('h3','','إرسال إلى محادثة'),el('p','mut','سيتم إرفاق الفيديو أو الصورة داخل الرسالة، مع رابط المنشور الأصلي.'));
     const search=el('input');search.type='search';search.placeholder='ابحث عن محادثة…';search.style.marginBottom='10px';sh.append(search);
     const list=el('div');list.style.maxHeight='52vh';list.style.overflowY='auto';sh.append(list);
     const paint=()=>{list.replaceChildren();const q=search.value.trim().toLowerCase();const matches=available.filter(c=>(c.name||'').toLowerCase().includes(q)||(c.op?.username||'').toLowerCase().includes(q));if(!matches.length){list.append(el('div','empty',available.length?'ماكو محادثة تطابق البحث.':'ما عندك محادثات موجودة حتى ترسل إليها.'));return;}
-      matches.forEach(c=>{const row=el('button','item');row.type='button';row.style.width='100%';row.style.textAlign='start';row.append(c.is_group?groupAvatar(c.conv,42):avatar(c.op||{name:c.name},42));const mid=el('div','mid');mid.append(el('b','',c.name||'محادثة'),el('div','pv',c.is_group?'مجموعة':'محادثة خاصة'));row.append(mid);row.onclick=async()=>{row.disabled=true;try{const {data:message,error}=await sb.from('wasl_messages').insert({conversation_id:c.id,sender_id:me.id,body:shareText}).select().single();if(error)throw error;close();toast('تمت مشاركة المنشور داخل المحادثة','ok');sendWASLMessagePush(message);loadChats();}catch(e){row.disabled=false;toast(fe(e),'err');}};list.append(row);});
+      matches.forEach(c=>{const row=el('button','item');row.type='button';row.style.width='100%';row.style.textAlign='start';row.append(c.is_group?groupAvatar(c.conv,42):avatar(c.op||{name:c.name},42));const mid=el('div','mid');mid.append(el('b','',c.name||'محادثة'),el('div','pv',c.is_group?'مجموعة':'محادثة خاصة'));row.append(mid);row.onclick=async()=>{row.disabled=true;try{
+        let messageRow={conversation_id:c.id,sender_id:me.id,body:shareText};
+        if(po.media_path){
+          toast('جارٍ تجهيز الوسائط وإرفاقها…');
+          const response=await fetch(pub('wasl-covers',po.media_path),{cache:'no-store'});
+          if(!response.ok)throw new Error('تعذّر تنزيل وسائط المنشور');
+          const blob=await response.blob();
+          if(blob.size>MAXMB*1048576)throw new Error('حجم الوسائط أكبر من الحد المسموح ('+MAXMB+'MB)');
+          const filename=(po.media_path.split('/').pop()|| (isVideo?'reel.mp4':'photo.jpg')).split('?')[0];
+          const mime=blob.type||(isVideo?'video/mp4':'image/jpeg');
+          const file=new File([blob],filename,{type:mime});
+          const kind=isVideo||mime.startsWith('video/')?'video':'image';
+          const path=c.id+'/'+crypto.randomUUID()+'.'+ext(file.name);
+          await up('wasl-chat-media',path,file);
+          messageRow={conversation_id:c.id,sender_id:me.id,body:shareText,kind,media_path:path,media_name:file.name,media_size:file.size,media_mime:file.type};
+        }
+        const {data:message,error}=await sb.from('wasl_messages').insert(messageRow).select().single();if(error)throw error;
+        close();toast('تم إرسال الوسائط داخل المحادثة','ok');sendWASLMessagePush(message);loadChats();
+      }catch(e){row.disabled=false;toast(fe(e),'err');}};list.append(row);});
     };
     search.addEventListener('input',paint);paint();const cancel=el('button','btn sec','إلغاء');cancel.type='button';cancel.style.marginTop='12px';cancel.onclick=close;sh.append(cancel);
   });
@@ -4208,7 +4226,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.17.8';
+const WASL_APP_VERSION = '2.18.0';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
