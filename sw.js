@@ -1,4 +1,4 @@
-const WASL_SW_VERSION = '2.17.9';
+const WASL_SW_VERSION = '2.18.0';
 
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
