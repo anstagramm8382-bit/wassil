@@ -320,7 +320,7 @@ $('gout').onclick = out; $('outBtn').onclick = out; $('reloadBtn').onclick = () 
 // ---------- nav ----------
 const SECTIONS = [
   ['home', 'الرئيسية والإحصائيات', 'home', 'نظرة عامة على بيانات التطبيق الحقيقية'], ['users', 'إدارة المستخدمين', 'users', 'بحث وعرض وإجراءات على الحسابات'], ['receipts', 'طلبات معرفة قارئي الرسائل', 'eye', 'مراجعة طلبات تفعيل إظهار من شاهد الرسائل'],
-  ['accounts', 'إدارة الحسابات', 'key', 'إنشاء حسابات وإدارة أدوار الإدارة'], ['verify', 'طلبات التوثيق', 'shield', 'منح وسحب شارة التوثيق'], ['pwreset', 'طلبات استعادة كلمة المرور', 'key', 'مراجعة طلبات من نسوا كلمة مرورهم — تحقق من الهوية قبل الموافقة'],
+  ['accounts', 'إدارة الحسابات', 'key', 'إنشاء حسابات وإدارة أدوار الإدارة'], ['xp', 'نظام XP والنقاط', 'zap', 'إعداد مكافآت النشاط ومتابعة أرصدة المستخدمين'], ['verify', 'طلبات التوثيق', 'shield', 'منح وسحب شارة التوثيق'], ['pwreset', 'طلبات استعادة كلمة المرور', 'key', 'مراجعة طلبات من نسوا كلمة مرورهم — تحقق من الهوية قبل الموافقة'],
   ['reports', 'البلاغات والمخالفات', 'flag', 'مراجعة بلاغات المستخدمين'], ['media', 'مراجعة الصور والوسائط', 'image', 'المحتوى المعلّق بانتظار قرار الإدارة'],
   ['terms', 'الكلمات الممنوعة', 'type', 'قواعد الرصد — القرار دائماً للمراجعة البشرية'], ['bans', 'الحظر المؤقت والدائم', 'ban', 'العقوبات الفعّالة وإنشاء عقوبة جديدة'],
   ['appeals', 'الاعتراضات', 'scale', 'اعتراضات المستخدمين وطلبات رفع الحظر'], ['conversations', 'محادثات المستخدمين', 'list', 'عرض أطراف المحادثات والرسائل النصية والوسائط للمخولين من الإدارة'], ['groups', 'إدارة المجموعات', 'group', 'المجموعات الموجودة في التطبيق'],
@@ -328,7 +328,7 @@ const SECTIONS = [
 ];
 const NAV_GROUPS = [
   ['نظرة عامة', ['home']],
-  ['المستخدمون والحسابات', ['users', 'accounts', 'verify', 'pwreset', 'conversations', 'groups']],
+  ['المستخدمون والحسابات', ['users', 'accounts', 'xp', 'verify', 'pwreset', 'conversations', 'groups']],
   ['الإشراف والمراجعة', ['reports', 'media', 'terms', 'bans', 'appeals', 'receipts']],
   ['النظام', ['ann', 'audit', 'security', 'settings']]
 ];
@@ -541,6 +541,79 @@ const VIEWS = {
       })));
     };
     sel.onchange = load; w.append(panel('طلبات استعادة كلمة المرور', 'key', box)); w.lastChild.insertBefore(bar, box); await load(); return w;
+  },
+  async xp() {
+    const w=el('div'),settingsBox=el('div'),rulesBox=el('div');
+    const [{data:rules,error:rulesError},{data:cfg,error:cfgError}]=await Promise.all([
+      sb.from('wasl_xp_rules').select('*').order('activity_key'),
+      sb.from('wasl_xp_config').select('verification_threshold').eq('id',true).maybeSingle()
+    ]);
+    if(rulesError)throw rulesError;if(cfgError)throw cfgError;
+    const thresholdWrap=el('div','form'),thresholdInput=el('input');
+    thresholdInput.type='number';thresholdInput.min='1';thresholdInput.max='100000';thresholdInput.value=String(cfg?.verification_threshold||150);
+    const thresholdLabel=el('div');thresholdLabel.append(el('label','','حد نقاط التأهل للتوثيق (XP)'),thresholdInput);
+    const saveThreshold=btn('حفظ حد التوثيق',async()=>{
+      const n=Number(thresholdInput.value);if(!Number.isInteger(n)||n<1||n>100000)return toast('أدخل حداً صحيحاً بين 1 و100000','err');
+      const {error}=await rpc('wasl_xp_admin_set_threshold',{p_threshold:n});
+      if(!error){toast('تم تحديث حد التوثيق، وستُراجع الأرصدة المؤهلة تلقائياً.','ok');loadStats();}
+    },'ok');saveThreshold.disabled=!can();thresholdWrap.append(thresholdLabel,saveThreshold);
+    settingsBox.append(panel('حد التوثيق التلقائي','shield',thresholdWrap));
+    const labels={daily_login:'أول نشاط يومي',message:'رسالة مقبولة',post:'نشر منشور',comment:'كتابة تعليق',story:'نشر قصة',post_like:'التفاعل مع منشور',story_reaction:'التفاعل مع قصة'};
+    (rules||[]).forEach(rule=>{
+      const card=el('div','card'),grid=el('div','form'),title=el('div');
+      title.append(el('b','',labels[rule.activity_key]||rule.label),el('div','mut','رمز النشاط: '+rule.activity_key));
+      const points=el('input');points.type='number';points.min='0';points.max='1000';points.value=String(rule.points);
+      const cap=el('input');cap.type='number';cap.min='0';cap.max='10000';cap.value=String(rule.daily_limit);
+      const enabled=el('input');enabled.type='checkbox';enabled.checked=!!rule.enabled;enabled.style.width='auto';
+      const pWrap=el('div');pWrap.append(el('label','','النقاط لكل نشاط'),points);
+      const cWrap=el('div');cWrap.append(el('label','','الحد اليومي (0 = بلا حد)'),cap);
+      const eWrap=el('label','chk');eWrap.append(enabled,el('span','','تفعيل المكافأة'));
+      const save=btn('حفظ هذا النشاط',async()=>{
+        const p=Number(points.value),d=Number(cap.value);
+        if(!Number.isInteger(p)||p<0||p>1000||!Number.isInteger(d)||d<0||d>10000)return toast('تحقق من قيمة النقاط والحد اليومي','err');
+        const {error}=await rpc('wasl_xp_admin_set_rule',{p_activity_key:rule.activity_key,p_points:p,p_daily_limit:d,p_enabled:enabled.checked});
+        if(!error)toast('تم حفظ إعدادات '+(labels[rule.activity_key]||rule.label),'ok');
+      },'ok');save.disabled=!can();grid.append(title,pWrap,cWrap,eWrap,save);card.append(grid);rulesBox.append(card);
+    });
+    settingsBox.append(panel('مكافآت الأنشطة وحدودها اليومية','zap',rulesBox));
+    const searchBar=el('div','bar'),search=el('input'),sort=el('select'),statsBox=el('div');
+    search.placeholder='ابحث باسم المستخدم أو المعرّف…';
+    [['desc','الأعلى نقاطاً أولاً'],['asc','الأقل نقاطاً أولاً']].forEach(([v,t])=>{const o=el('option','',t);o.value=v;sort.append(o);});searchBar.append(search,sort);
+    const statsPanel=panel('أرصدة نقاط المستخدمين','users',statsBox);statsPanel.insertBefore(searchBar,statsBox);
+    let allStats=[];
+    const level=x=>x>=1000?'VIP':x>=600?'أسطوري':x>=300?'محترف':x>=150?'متفاعل':x>=50?'نشيط':'مبتدئ';
+    const activityNames={daily_login:'نشاط يومي',message:'رسالة',post:'منشور',comment:'تعليق',story:'قصة',post_like:'تفاعل منشور',story_reaction:'تفاعل قصة',admin_adjustment:'تعديل إداري'};
+    const showHistory=async u=>{
+      const {data,error}=await sb.from('wasl_xp_ledger').select('*').eq('user_id',u.id).order('created_at',{ascending:false}).limit(50);
+      if(error)return toast(fe(error),'err');
+      const overlay=el('div','ov'),dlg=el('div','dlg');dlg.style.maxWidth='760px';overlay.append(dlg);dlg.append(el('h3','','سجل XP — @'+u.username));
+      if(data?.length)dlg.append(tbl(['النشاط','النقاط','التفاصيل','التاريخ'],data.map(x=>[activityNames[x.activity_key]||x.activity_key,(x.points>0?'+':'')+x.points,x.details?.reason||'—',dt(x.created_at)])));
+      else dlg.append(el('div','empty','لا يوجد سجل نقاط لهذا المستخدم بعد.'));
+      const close=el('button','btn g','إغلاق');close.onclick=()=>overlay.remove();dlg.append(close);overlay.onclick=e=>{if(e.target===overlay)overlay.remove();};document.body.append(overlay);
+    };
+    const adjust=async u=>{
+      const v=await ask({title:'تعديل نقاط @'+u.username,text:'اكتب رقماً موجباً للإضافة أو سالباً للخصم. الخصم لا يجعل الرصيد أقل من صفر.',fields:[{id:'points',label:'عدد النقاط (+ أو -)',type:'number',required:true},{id:'reason',label:'سبب التعديل',type:'textarea',required:true}],ok:'تطبيق التعديل'});
+      if(!v)return;const n=Number(v.points);if(!Number.isInteger(n)||n===0||Math.abs(n)>100000)return toast('أدخل عدداً صحيحاً غير صفر ضمن 100000','err');
+      const {error}=await rpc('wasl_xp_admin_adjust',{p_target:u.id,p_points:n,p_reason:v.reason});if(!error){toast('تم تحديث رصيد النقاط','ok');loadStats();}
+    };
+    const loadStats=async()=>{
+      statsBox.replaceChildren(el('div','empty','جارٍ تحميل الأرصدة…'));
+      const {data,error}=await sb.from('wasl_xp_stats').select('user_id,total_xp,updated_at,verification_request_sent_at').order('total_xp',{ascending:sort.value==='asc'}).limit(500);
+      if(error)return statsBox.replaceChildren(el('div','empty',fe(error)));
+      const pm=await profMap((data||[]).map(x=>x.user_id));allStats=(data||[]).map(x=>({...x,profile:pm.get(x.user_id)}));renderStats();
+    };
+    const renderStats=()=>{
+      const term=search.value.trim().replace(/^@/,'').toLowerCase();
+      const list=allStats.filter(x=>!term||String(x.profile?.username||'').toLowerCase().includes(term)||String(x.profile?.display_name||'').toLowerCase().includes(term));
+      const threshold=Number(thresholdInput.value)||150,eligible=list.filter(x=>Number(x.total_xp)>=threshold&&!x.profile?.is_verified).length;
+      const summary=el('div','grid');[['الحسابات المعروضة',list.length],['المؤهلون للتوثيق',eligible],['حد التوثيق',threshold+' XP']].forEach(([k,v])=>{const c=el('div','card');c.append(el('span','mut',''+k),el('b','',String(v)));summary.append(c);});
+      const rows=list.map(x=>{
+        const u=x.profile||{id:x.user_id,username:'حساب غير متاح'},actions=acts(btn('السجل',()=>showHistory(u),'g'),can()&&btn('تعديل النقاط',()=>adjust(u),'ok'));
+        return [userCell(u),(Number(x.total_xp)||0).toLocaleString('ar-u-nu-latn')+' XP',level(Number(x.total_xp)||0),dt(x.updated_at),x.verification_request_sent_at?'أُرسل طلب تلقائياً':'—',actions];
+      });
+      statsBox.replaceChildren(summary,rows.length?tbl(['المستخدم','الرصيد','المستوى','آخر تحديث','طلب التوثيق','الإجراءات'],rows):el('div','empty','لا توجد حسابات مطابقة'));
+    };
+    search.oninput=renderStats;sort.onchange=loadStats;await loadStats();w.append(settingsBox,statsPanel);return w;
   },
   async verify() {
     const w = el('div'), rqBar=el('div','bar'), rqSel=el('select'), rqBox=el('div');

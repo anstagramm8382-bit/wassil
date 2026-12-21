@@ -1143,6 +1143,7 @@ async function boot() {
   $('splash').classList.add('hide'); $('auth').classList.add('hide'); $('app').classList.remove('hide'); applyHomeBackground(); setNav('feed');
   // لا نؤخر فتح التطبيق بانتظار صلاحية الإيصالات؛ تُحمّل في الخلفية.
   sb.rpc('wasl_can_view_receipt_details').then(({ data, error }) => { if (!error) canViewReceiptDetails = !!data; }).catch(() => {});
+  sb.rpc('wasl_xp_daily_checkin').then(({error})=>{if(error)console.warn('WASL XP daily check-in:',error.message);}).catch(()=>{});
   sb.from('wasl_admin_roles').select('role').eq('user_id', me.id).maybeSingle().then(({ data }) => { isStaff = !!data; $('adminSwitch').classList.toggle('hide', !isStaff); if (nav === 'prof') renderProfile(); }, () => {});
   checkBan(); loadChats(); loadStories(); startRealtime(); syncFollowNotifs(); syncContactNotifs(); setTimeout(openWASLFromPush, 500);
   const ping = () => sb.from('wasl_profiles').update({ last_seen: new Date().toISOString() }).eq('id', me.id).then(() => {}, () => {});
@@ -2735,9 +2736,11 @@ function buildPublicProfileHeader(u, leaveProfile) {
   identity.append(el('div','pfx-handle',visibleId));const staffLine=el('div','pfx-admin-line public-admin-line');identity.append(staffLine);paintStaffBadge(staffLine,u.id);if(u.bio)identity.append(el('p','pfx-bio',u.bio));info.append(identity);
   const meta=el('div','pfx-meta');if(u.location_text){const m=el('span');m.append(ic('map-pin'),document.createTextNode(u.location_text));meta.append(m);}if(u.location_text&&u.website_url)meta.append(el('span','sep'));if(u.website_url&&/^https:\/\//i.test(u.website_url)){const a=el('a');a.href=u.website_url;a.target='_blank';a.rel='noopener noreferrer';a.append(ic('link'),document.createTextNode(u.website_url));meta.append(a);}if(!meta.childNodes.length&&u.created_at)meta.append(el('span','','انضممت '+new Date(u.created_at).toLocaleDateString('ar',{year:'numeric',month:'long'})));info.append(meta);
   const stats=el('div','pfx-stats'),stat=(n,label)=>{const b=el('div','pfx-stat'),num=el('b','',n);b.append(num,el('span','',label));stats.append(b);return num;};
-  const postNum=stat('—','منشور'),followerNum=stat('—','متابعين'),followingNum=stat('—','يتابع');
+  stats.style.gridTemplateColumns='repeat(auto-fit,minmax(68px,1fr))';
+  const postNum=stat('—','منشور'),followerNum=stat('—','متابعين'),followingNum=stat('—','يتابع'),xpNum=stat('—','XP');
   sb.from('wasl_posts').select('id',{count:'exact',head:true}).eq('author_id',u.id).then(({count})=>{if(stats.isConnected&&count!=null)postNum.textContent=nfmt(count);}).catch(()=>{});
   if(FOLLOW_OK)followStats(u.id).then(st=>{if(st&&stats.isConnected){followerNum.textContent=nfmt(st.followers);followingNum.textContent=nfmt(st.following);}}).catch(()=>{});
+  sb.from('wasl_xp_stats').select('total_xp').eq('user_id',u.id).maybeSingle().then(({data,error})=>{if(!error&&stats.isConnected)xpNum.textContent=(Number(data?.total_xp)||0).toLocaleString('ar-u-nu-latn');}).catch(()=>{});
   if(FOLLOW_OK&&FOLLOW_LISTS_OK&&!isSelf){[[followerNum,'followers'],[followingNum,'following']].forEach(([n,k])=>{const b=n.parentNode;b.classList.add('fl-click');b.setAttribute('role','button');b.tabIndex=0;b.onclick=()=>followListSheet(k,u);});}
   const ver=el('div','pfx-ver'+(u.is_verified?'':' todo')),shield=el('span','shield');shield.append(ic('shield-check'));const vt=el('div');if(u.is_verified)vt.append(el('b','','مستخدم موثّق'),el('small','','حساب رسمي في وَصْل'));else vt.append(el('b','','ملف شخصي على وَصْل'),el('small','','يمكنك متابعة هذا الحساب والتواصل معه'));ver.append(shield,vt);
   const tabs=el('div','pfx-tabs'),pane=el('div','pfx-pane'),btns={};
@@ -2875,6 +2878,7 @@ function openAbout(){
     sh.append(logo,h,tag,idea,feat,dev,ver,x);
   },true);
 }
+function waslXpLevel(xp){const levels=[{min:0,max:50,label:'مبتدئ'},{min:50,max:150,label:'نشيط'},{min:150,max:300,label:'متفاعل'},{min:300,max:600,label:'محترف'},{min:600,max:1000,label:'أسطوري'},{min:1000,max:1000000000,label:'VIP'}];const l=levels.find(x=>xp>=x.min&&xp<x.max)||levels[levels.length-1];return {...l,progress:l.max>=1000000000?100:Math.max(0,Math.min(100,Math.round((xp-l.min)/(l.max-l.min)*100))),next:l.max>=1000000000?null:l.max};}
 function renderProfile() {
   const p = $('p-prof'); p.replaceChildren();
   const page = el('div', 'pf-page');
@@ -2944,6 +2948,7 @@ function renderProfile() {
   const settingsWrap = el('div', 'pfx-more hide');
   const toggleSettings = () => { settingsWrap.classList.toggle('hide'); if (!settingsWrap.classList.contains('hide')) settingsWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const pfx = buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleId });
+  const xpCard=el('div','pf-card'),xpHead=el('div','vrow'),xpIcon=el('span','pf-ico');xpIcon.append(ic('zap'));xpHead.append(xpIcon,el('b','','نقاط النشاط XP'));const xpValue=el('b','','— XP');xpValue.style.cssText='font-size:24px;display:block;margin:8px 0';const xpLevel=el('div','mut','جارٍ تحميل المستوى…');const xpTrack=el('div');xpTrack.style.cssText='height:8px;border-radius:99px;background:var(--line);overflow:hidden';const xpFill=el('i');xpFill.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#8b5cf6);border-radius:99px';xpTrack.append(xpFill);const xpNext=el('small','mut','');xpCard.append(xpHead,xpValue,xpLevel,xpTrack,xpNext);sb.from('wasl_xp_stats').select('total_xp').eq('user_id',me.id).maybeSingle().then(({data,error})=>{if(error)return;const n=Number(data?.total_xp)||0,l=waslXpLevel(n);xpValue.textContent=n.toLocaleString('ar-u-nu-latn')+' XP';xpLevel.textContent='المستوى: '+l.label;xpFill.style.width=l.progress+'%';xpNext.textContent=l.next?'تحتاج '+Math.max(0,l.next-n)+' XP للمستوى التالي':'وصلت إلى أعلى مستوى';}).catch(()=>{});
 
   // ── حالة التوثيق ──
   const vc = el('div', 'pf-card pf-verify');
@@ -2952,9 +2957,19 @@ function renderProfile() {
     vc.append(vr, el('p', 'mut', 'تظهر شارة التوثيق بجانب اسمك في المحادثات والمجموعات والبحث.'));
   } else {
     const vr = el('div', 'vrow'); vr.append(ic('shield'), el('b', '', 'توثيق الحساب'));
-    const vstatus = el('p', 'mut', 'أرسل طلب توثيق إلى الإدارة، وسيتم مراجعته فور وصوله.'); vstatus.style.cssText = 'font-size:13px;margin:0';
-    const vbtn = el('button', 'btn', 'إرسال طلب التوثيق'); vbtn.type = 'button'; vbtn.onclick = requestVerification;
-    vc.append(vr, vstatus, vbtn); refreshVerificationCard(vc, vstatus, vbtn);
+    const vstatus = el('p', 'mut', 'يتم إرسال طلب التوثيق تلقائياً عند بلوغ حد النقاط المحدد من الإدارة.'); vstatus.style.cssText = 'font-size:13px;margin:0';
+    vc.append(vr, vstatus);
+    Promise.all([
+      sb.rpc('wasl_xp_get_threshold'),
+      sb.from('wasl_xp_stats').select('total_xp').eq('user_id',me.id).maybeSingle(),
+      sb.from('wasl_verification_requests').select('status,admin_note,created_at').eq('user_id',me.id).order('created_at',{ascending:false}).limit(1).maybeSingle()
+    ]).then(([thresholdRes,xpRes,requestRes])=>{
+      const threshold=Number(thresholdRes.data)||150,points=Number(xpRes.data?.total_xp)||0,request=requestRes.data;
+      if(request?.status==='pending')vstatus.textContent='تم إرسال طلب توثيقك تلقائياً إلى الإدارة. طلبك قيد المراجعة.';
+      else if(request?.status==='approved')vstatus.textContent='تمت الموافقة على طلبك.';
+      else if(request?.status==='rejected')vstatus.textContent='رُفض آخر طلب توثيق.'+(request.admin_note?' ملاحظة الإدارة: '+request.admin_note:'');
+      else vstatus.textContent='رصيدك '+points+' / '+threshold+' XP. تحتاج '+Math.max(0,threshold-points)+' نقطة حتى يُرسل طلب التوثيق تلقائياً.';
+    }).catch(()=>{vstatus.textContent='تعذّر تحميل حالة التوثيق حالياً.';});
   }
 
   // ── التطبيق ──
@@ -3019,7 +3034,7 @@ function renderProfile() {
   );
   const settingsRow = el('div', 'pfx-more'); settingsRow.style.marginTop = '14px';
   settingsRow.append(row('sliders', 'الإعدادات والخصوصية', 'الإشعارات، الأمان، التطبيق، الحساب', toggleSettings, 'c2'));
-  page.append(pfx, ec, settingsRow, settingsWrap);
+  page.append(pfx, xpCard, ec, settingsRow, settingsWrap);
   p.append(page);
 }
 
@@ -4320,7 +4335,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.11';;
+const WASL_APP_VERSION = '2.18.12';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
