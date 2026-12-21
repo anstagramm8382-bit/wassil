@@ -730,7 +730,6 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
     <div class="searchbar hide" id="searchbar" style="display:flex;align-items:center;gap:8px"><input id="q" placeholder="ابحث عن شخص أو محادثة…" autocomplete="off" style="flex:1;min-width:0"><button type="button" id="hideSearchKeyboard" class="ibtn" aria-label="إخفاء لوحة المفاتيح" title="إخفاء لوحة المفاتيح" style="background:var(--sf2);font-size:20px;line-height:1">⌄</button></div>
     <div class="tabs" id="tabs">
       <button class="tab on" data-t="all">الكل</button>
-      <button class="tab" data-t="direct">المحادثات</button>
       <button class="tab" data-t="groups">المجموعات</button>
       <button class="tab" data-t="fav">المفضلة</button>
     </div>
@@ -1983,7 +1982,7 @@ function setTab(t) {
   
   applyHomeBackground();
 }
-/* التبويبات العلوية: الكل / المحادثات / المجموعات / المفضلة (تعتمد على tab + chatFilter) */
+/* التبويبات العلوية: الكل / المجموعات / المفضلة؛ زر المحادثات موجود في شريط التنقل السفلي. */
 function topTabKey() { return tab === 'groups' ? 'groups' : chatFilter === 'favorites' ? 'fav' : chatFilter === 'direct' ? 'direct' : 'all'; }
 function syncTopTabs() { const k = topTabKey(); document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === k)); }
 function setHomeView(v) {
