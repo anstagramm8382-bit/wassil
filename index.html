@@ -72,11 +72,11 @@
 #app #side #bnav{display:grid!important;direction:ltr!important;grid-auto-flow:row!important;grid-template-columns:repeat(5,minmax(0,1fr))!important}
 #app #side #bnav>button:not(#navChatsBtn):not(#navNewBtn):not([data-n="feed"]):not([data-n="reels"]):not([data-n="prof"]){display:none!important}
 #app #side #bnav>button:has(use[href="#i-search"]){display:none!important}
-#app #side #bnav [data-n="feed"]{grid-column:1!important;grid-row:1!important;order:0!important}
-#app #side #bnav #navChatsBtn{display:flex!important;grid-column:2!important;grid-row:1!important;order:0!important}
+#app #side #bnav [data-n="prof"]{grid-column:1!important;grid-row:1!important;order:0!important}
+#app #side #bnav [data-n="reels"]{grid-column:2!important;grid-row:1!important;order:0!important}
 #app #side #bnav #navNewBtn{display:flex!important;grid-column:3!important;grid-row:1!important;order:0!important}
-#app #side #bnav [data-n="reels"]{grid-column:4!important;grid-row:1!important;order:0!important}
-#app #side #bnav [data-n="prof"]{grid-column:5!important;grid-row:1!important;order:0!important}
+#app #side #bnav #navChatsBtn{display:flex!important;grid-column:4!important;grid-row:1!important;order:0!important}
+#app #side #bnav [data-n="feed"]{grid-column:5!important;grid-row:1!important;order:0!important}
 #app #side #fab{display:none!important;visibility:hidden!important;pointer-events:none!important}
 #app #side.reels-mode #bnav,#app #side.reels-mode nav#bnav{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
