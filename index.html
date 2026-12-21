@@ -2310,6 +2310,10 @@ async function renderReels() {
     list.querySelectorAll('video').forEach(v => REELS_OBSERVER.observe(v));
   } else list.querySelectorAll('video').forEach(v => { v.src = v.dataset.src; v.load(); v.muted=!REELS_SOUND_ENABLED; });
 }
+function openQuickCreateMenu(){menu('إضافة جديدة',[
+  {icon:'users',label:'إنشاء مجموعة',fn:newGroup},
+  {icon:'image',label:'نشر صور أو فيديو',fn:()=>{const composer=openFeedComposer(()=>{FEED_LAST_LOAD=0;renderFeed();});composer.click();}}
+]);}
 function syncNotifTop() { const b = $('notifTopBtn'); if (b) b.classList.toggle('on', nav === 'notif'); }
 (function () { const b = $('notifTopBtn'); if (b) b.onclick = () => { if (nav === 'notif') setNav('feed'); else setNav('notif'); }; })();
 function syncBnav() { syncNotifTop(); const k = nav; document.querySelectorAll('#bnav button').forEach(b => b.classList.toggle('on', b.dataset.n === k && b.dataset.n !== 'new')); }
@@ -2318,7 +2322,7 @@ document.querySelectorAll('#bnav button').forEach(b => b.onclick = () => {
   const n = b.dataset.n;
   if (n === 'groups') setHomeView('groups');
   else if (n === 'home') setHomeView('all');
-  else if (n === 'new') { if (nav !== 'home') setHomeView('all'); if (tab === 'groups') newGroup(); else newChatSheet(); }
+  else if (n === 'new') openQuickCreateMenu();
   else if (n === 'prof') setNav('prof');
   else setNav(n);
 });
@@ -2948,7 +2952,7 @@ function renderProfile() {
   const settingsWrap = el('div', 'pfx-more hide');
   const toggleSettings = () => { settingsWrap.classList.toggle('hide'); if (!settingsWrap.classList.contains('hide')) settingsWrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   const pfx = buildProfileHeader({ toggleEdit, shareProfile, toggleSettings, visibleId });
-  const xpCard=el('div','pf-card'),xpHead=el('div','vrow'),xpIcon=el('span','pf-ico');xpIcon.append(ic('zap'));xpHead.append(xpIcon,el('b','','نقاط النشاط XP'));const xpValue=el('b','','— XP');xpValue.style.cssText='font-size:24px;display:block;margin:8px 0';const xpLevel=el('div','mut','جارٍ تحميل المستوى…');const xpTrack=el('div');xpTrack.style.cssText='height:8px;border-radius:99px;background:var(--line);overflow:hidden';const xpFill=el('i');xpFill.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#8b5cf6);border-radius:99px';xpTrack.append(xpFill);const xpNext=el('small','mut','');xpCard.append(xpHead,xpValue,xpLevel,xpTrack,xpNext);sb.from('wasl_xp_stats').select('total_xp').eq('user_id',me.id).maybeSingle().then(({data,error})=>{if(error)return;const n=Number(data?.total_xp)||0,l=waslXpLevel(n);xpValue.textContent=n.toLocaleString('ar-u-nu-latn')+' XP';xpLevel.textContent='المستوى: '+l.label;xpFill.style.width=l.progress+'%';xpNext.textContent=l.next?'تحتاج '+Math.max(0,l.next-n)+' XP للمستوى التالي':'وصلت إلى أعلى مستوى';}).catch(()=>{});
+  const xpCard=el('div','pf-card pf-xp-compact');xpCard.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;row-gap:5px;padding:10px 13px;margin:8px 0 12px';const xpHead=el('div','vrow'),xpIcon=el('span','pf-ico');xpIcon.style.cssText='width:28px;height:28px;min-width:28px';xpIcon.append(ic('zap'));xpHead.append(xpIcon,el('b','','نقاط النشاط'));const xpValue=el('b','','— XP');xpValue.style.cssText='font-size:19px;line-height:1.2;white-space:nowrap';const xpLevel=el('div','mut','جارٍ تحميل المستوى…');xpLevel.style.cssText='font-size:12px;grid-column:1';const xpTrack=el('div');xpTrack.style.cssText='grid-column:1 / -1;height:5px;border-radius:99px;background:var(--line);overflow:hidden';const xpFill=el('i');xpFill.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#22c55e,#8b5cf6);border-radius:99px';xpTrack.append(xpFill);const xpNext=el('small','mut','');xpNext.style.cssText='font-size:11px;text-align:left;grid-column:2;grid-row:2;white-space:nowrap';xpCard.append(xpHead,xpValue,xpLevel,xpTrack,xpNext);if(!isStaff)sb.from('wasl_xp_stats').select('total_xp').eq('user_id',me.id).maybeSingle().then(({data,error})=>{if(error)return;const n=Number(data?.total_xp)||0,l=waslXpLevel(n);xpValue.textContent=n.toLocaleString('ar-u-nu-latn')+' XP';xpLevel.textContent='المستوى: '+l.label;xpFill.style.width=l.progress+'%';xpNext.textContent=l.next?'متبقي '+Math.max(0,l.next-n)+' XP':'أعلى مستوى';}).catch(()=>{});
 
   // ── حالة التوثيق ──
   const vc = el('div', 'pf-card pf-verify');
@@ -3034,7 +3038,7 @@ function renderProfile() {
   );
   const settingsRow = el('div', 'pfx-more'); settingsRow.style.marginTop = '14px';
   settingsRow.append(row('sliders', 'الإعدادات والخصوصية', 'الإشعارات، الأمان، التطبيق، الحساب', toggleSettings, 'c2'));
-  page.append(pfx, xpCard, ec, settingsRow, settingsWrap);
+  page.append(pfx); if(!isStaff) page.append(xpCard); page.append(ec, settingsRow, settingsWrap);
   p.append(page);
 }
 
@@ -4335,7 +4339,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.12';
+const WASL_APP_VERSION = '2.18.13';
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
