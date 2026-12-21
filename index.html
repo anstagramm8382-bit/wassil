@@ -1566,7 +1566,7 @@ function updateChatPreview(message, incoming) {
   const previous = chat.last;
   const newer = !previous || new Date(message.created_at).getTime() >= new Date(previous.created_at).getTime();
   if (newer) chat.last = message;
-  if (incoming && message.moderation_status === 'approved' && (!cur || cur.id !== message.conversation_id) && !document.hidden) {
+  if (incoming && message.moderation_status === 'approved' && (!cur || cur.id !== message.conversation_id) && previous?.id !== message.id) {
     chat.unread = Math.max(0, Number(chat.unread) || 0) + 1;
   }
   if (message.sender_id === me.id && message.moderation_status === 'approved' && listReadIds.has(message.id)) listReadIds.delete(message.id);
