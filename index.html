@@ -719,11 +719,11 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button class="fab" id="fab" aria-label="جديد"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
     <nav class="bnav" id="bnav">
-      <button class="on" data-n="feed"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
-      <button data-n="reels"><svg class="ic"><use href="#i-video"/></svg>ريلز</button>
+      <button class="on" data-n="feed" aria-label="الرئيسية"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
       <button id="navChatsBtn" data-n="home" aria-label="المحادثات" title="المحادثات"><svg class="ic"><use href="#i-msg"/></svg>المحادثات<span class="pill hide" id="unreadTotal"></span></button>
-      <button data-n="contacts"><svg class="ic"><use href="#i-users"/></svg>جهاتي</button>
-      <button data-n="prof"><svg class="ic"><use href="#i-user"/></svg>ملفي</button>
+      <button id="navCreateBtn" type="button" aria-label="إضافة" title="إضافة"><svg class="ic"><use href="#i-plus"/></svg>إضافة</button>
+      <button data-n="reels" aria-label="ريلز"><svg class="ic"><use href="#i-video"/></svg>ريلز</button>
+      <button data-n="prof" aria-label="ملفي"><svg class="ic"><use href="#i-user"/></svg>ملفي</button>
     </nav>
   </section>
 
