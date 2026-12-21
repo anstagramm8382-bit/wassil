@@ -1171,13 +1171,11 @@ async function showLoginAccessSetup() {
     console.warn('WASL push silent reconciliation:', e?.message || e);
   }
 }
+let WASL_BAN_CHECKED = false;
 async function checkBan() {
   const b = $('ban');
   if (!b || !me) return false;
-  b.classList.remove('hide');
-  b.setAttribute('role','dialog');
-  b.setAttribute('aria-modal','true');
-  b.replaceChildren(el('span','','جارٍ التحقق من حالة الحساب…'));
+  if (!WASL_BAN_CHECKED) { b.classList.remove('hide'); b.setAttribute('role','dialog'); b.setAttribute('aria-modal','true'); b.replaceChildren(el('span','','جارٍ التحقق من حالة الحساب…')); }
   try {
     const { data, error } = await waslWithTimeout(
       sb.from('wasl_sanctions').select('id,kind,reason,until,appeal,lifted_at').eq('user_id',me.id).is('lifted_at',null),
@@ -1185,6 +1183,7 @@ async function checkBan() {
       'تعذّر التحقق من حالة الحساب بسبب بطء الاتصال.'
     );
     if (error) throw error;
+    WASL_BAN_CHECKED = true;
     const a = (data || []).find(s => ['suspend','ban'].includes(s.kind) && (!s.until || new Date(s.until) > new Date()));
     if (!a) { b.classList.add('hide'); b.removeAttribute('aria-modal'); return false; }
     const untilText = a.until ? 'ينتهي الحظر في ' + new Date(a.until).toLocaleString('ar',{dateStyle:'medium',timeStyle:'short'}) : 'هذا الحظر دائم حتى ترفعه الإدارة.';
@@ -1205,6 +1204,7 @@ async function checkBan() {
     b.append(bt);
     return true;
   } catch (e) {
+    WASL_BAN_CHECKED = true;
     console.warn('WASL sanction check failed:',e?.message||e);
     b.replaceChildren(
       el('strong','ban-title','تعذّر التحقق من حالة الحساب'),
