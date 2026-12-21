@@ -66,14 +66,14 @@
 #app #side #bnav #navChatsBtn{display:flex!important;visibility:visible!important;opacity:1!important}
 #app #side #bnav [data-n="search"],#app #side #bnav #navSearchBtn{display:none!important}
 #app #side #fab{display:none!important}
-#app #side #bnav #navCreateBtn{display:flex!important}
+#app #side #bnav #navNewBtn{display:flex!important}
 
 /* Definitive mobile nav: exactly five tabs, no bottom search and no floating duplicate plus. */
 #app #side #bnav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;direction:rtl!important}
-#app #side #bnav>button:not(#navChatsBtn):not(#navCreateBtn):not([data-n="feed"]):not([data-n="reels"]):not([data-n="prof"]){display:none!important}
+#app #side #bnav>button:not(#navChatsBtn):not(#navNewBtn):not([data-n="feed"]):not([data-n="reels"]):not([data-n="prof"]){display:none!important}
 #app #side #bnav>button:has(use[href="#i-search"]){display:none!important}
 #app #side #bnav #navChatsBtn{display:flex!important}
-#app #side #bnav #navCreateBtn{display:flex!important}
+#app #side #bnav #navNewBtn{display:flex!important}
 #app #side #fab{display:none!important;visibility:hidden!important;pointer-events:none!important}
 </style>
 <link rel="manifest" href="./manifest.json">
@@ -734,11 +734,11 @@ document.getElementById('welcomeGo').onclick=function(){try{localStorage.setItem
       <button class="fab" id="fab" aria-label="جديد"><svg class="ic"><use href="#i-plus"/></svg></button>
     </div>
     <nav class="bnav" id="bnav">
-      <button class="on" data-n="feed" aria-label="الرئيسية"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
-      <button id="navChatsBtn" data-n="home" aria-label="المحادثات" title="المحادثات"><svg class="ic"><use href="#i-msg"/></svg>المحادثات<span class="pill hide" id="unreadTotal"></span></button>
-      <button id="navCreateBtn" type="button" aria-label="إضافة" title="إضافة" onclick="document.getElementById('fab').click()"><svg class="ic"><use href="#i-plus"/></svg>إضافة</button>
-      <button data-n="reels" aria-label="ريلز"><svg class="ic"><use href="#i-video"/></svg>ريلز</button>
       <button data-n="prof" aria-label="ملفي"><svg class="ic"><use href="#i-user"/></svg>ملفي</button>
+      <button data-n="reels" aria-label="ريلز"><svg class="ic"><use href="#i-video"/></svg>ريلز</button>
+      <button id="navNewBtn" data-n="new" aria-label="إضافة" title="إضافة"><svg class="ic"><use href="#i-plus"/></svg>إضافة</button>
+      <button id="navChatsBtn" data-n="home" aria-label="المحادثات" title="المحادثات"><svg class="ic"><use href="#i-msg"/></svg>المحادثات<span class="pill hide" id="unreadTotal"></span></button>
+      <button class="on" data-n="feed" aria-label="الرئيسية"><svg class="ic"><use href="#i-home"/></svg>الرئيسية</button>
     </nav>
   </section>
 
