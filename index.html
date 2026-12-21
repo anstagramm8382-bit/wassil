@@ -1610,12 +1610,12 @@ async function loadChats() {
     const ids = rows.map(r => r.conversation_id), direct = rows.filter(r => !r.wasl_conversations.is_group).map(r => r.conversation_id);
     const [others,msgs] = await Promise.all([
       chunked(direct, 60, async part => (await sb.from('wasl_members').select('conversation_id,user_id').in('conversation_id', part).neq('user_id', me.id)).data),
-      chunked(ids, 30, async part => (await sb.from('wasl_messages').select(MCOLS).in('conversation_id', part).order('created_at', { ascending: false }).limit(120)).data)
+      chunked(ids, 30, async part => (await sb.from('wasl_messages').select(MCOLS).in('conversation_id', part).order('created_at', { ascending: false }).limit(1000)).data)
     ]);
     const otherOf = new Map(others.map(o => [o.conversation_id, o.user_id]));
     const visibleMsgs = await filterHiddenMessages(msgs);
     const lastOf = new Map(); visibleMsgs.forEach(m => { if (!lastOf.has(m.conversation_id)) lastOf.set(m.conversation_id, m); });
-    await Promise.all(ids.filter(i => !lastOf.has(i)).slice(0, 25).map(async i => {
+    await Promise.all(ids.filter(i => !lastOf.has(i)).slice(0, 8).map(async i => {
       const { data } = await sb.from('wasl_messages').select(MCOLS).eq('conversation_id', i).order('created_at', { ascending: false }).limit(40);
       const visible = await filterHiddenMessages((data || []).reverse()), last = visible[visible.length - 1];
       if (last) { lastOf.set(i, last); visibleMsgs.push(...visible); }
@@ -4300,7 +4300,7 @@ function showFirstOpenInstallPrompt() {
 setTimeout(showFirstOpenInstallPrompt, 1400);
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.4';;
+const WASL_APP_VERSION = '2.18.5';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
