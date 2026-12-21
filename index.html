@@ -68,13 +68,17 @@
 #app #side #fab{display:none!important}
 #app #side #bnav #navNewBtn{display:flex!important}
 
-/* Definitive mobile nav: exactly five tabs, no bottom search and no floating duplicate plus. */
-#app #side #bnav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;direction:rtl!important}
+/* WASL navigation: fixed left-to-right order; hide it completely in full-screen Reels. */
+#app #side #bnav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;direction:ltr!important}
 #app #side #bnav>button:not(#navChatsBtn):not(#navNewBtn):not([data-n="feed"]):not([data-n="reels"]):not([data-n="prof"]){display:none!important}
 #app #side #bnav>button:has(use[href="#i-search"]){display:none!important}
-#app #side #bnav #navChatsBtn{display:flex!important}
-#app #side #bnav #navNewBtn{display:flex!important}
+#app #side #bnav [data-n="feed"]{order:1!important}
+#app #side #bnav #navChatsBtn{display:flex!important;order:2!important}
+#app #side #bnav #navNewBtn{display:flex!important;order:3!important}
+#app #side #bnav [data-n="reels"]{order:4!important}
+#app #side #bnav [data-n="prof"]{order:5!important}
 #app #side #fab{display:none!important;visibility:hidden!important;pointer-events:none!important}
+#app #side.reels-mode #bnav,#app #side.reels-mode nav#bnav{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" type="image/svg+xml" href="./logo.svg"><link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
