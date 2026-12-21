@@ -1541,10 +1541,15 @@ async function onReadRT(p) {
   if (!r || !cur || r.conversation_id !== cur.id) return;
   const m = M.find(x => x.id === r.message_id);
   if (!m || m.sender_id !== me.id || prof?.show_read_receipts === false) return;
-  if (p.eventType !== 'DELETE' && r.user_id !== me.id && r.is_visible) readCounts.set(m.id, 1);
-  else await loadReads([m]);
+  if (p.eventType !== 'DELETE' && r.user_id !== me.id && r.is_visible) {
+    readCounts.set(m.id, 1); listReadIds.add(m.id);
+  } else {
+    await loadReads([m]);
+    if (readCounts.get(m.id)) listReadIds.add(m.id); else listReadIds.delete(m.id);
+  }
   syncReadTicks();
-  scheduleList();
+  // Update only the visible chat list; do not refetch every conversation and message.
+  if (chats.has(cur.id)) renderLists();
 }
 function syncReadTicks() {
   document.querySelectorAll('[data-rid]').forEach(n => {
@@ -1555,6 +1560,18 @@ function syncReadTicks() {
   });
 }
 function scheduleList() { clearTimeout(listTimer); listTimer = setTimeout(loadChats, 420); }
+function updateChatPreview(message, incoming) {
+  const chat = chats.get(message.conversation_id);
+  if (!chat) { scheduleList(); return; }
+  const previous = chat.last;
+  const newer = !previous || new Date(message.created_at).getTime() >= new Date(previous.created_at).getTime();
+  if (newer) chat.last = message;
+  if (incoming && message.moderation_status === 'approved' && (!cur || cur.id !== message.conversation_id) && !document.hidden) {
+    chat.unread = Math.max(0, Number(chat.unread) || 0) + 1;
+  }
+  if (message.sender_id === me.id && message.moderation_status === 'approved' && listReadIds.has(message.id)) listReadIds.delete(message.id);
+  renderLists(); renderPills();
+}
 async function onRT(p) {
   const t = p.eventType, n = p.new, o = p.old;
   if (t === 'INSERT') {
@@ -1566,17 +1583,18 @@ async function onRT(p) {
     }
     if (n.sender_id === me.id && n.moderation_status === 'pending') pendingOwn.add(n.id);
     if (n.sender_id !== me.id && n.moderation_status === 'approved' && (document.hidden || !(cur && n.conversation_id === cur.id))) notifyIncoming(n);
-    scheduleList();
+    updateChatPreview(n, n.sender_id !== me.id);
   } else if (t === 'UPDATE') {
     if (cur && n.conversation_id === cur.id) { const i = M.findIndex(x => x.id === n.id); if (i >= 0) { M[i] = n; paint(true); } }
     if (n.sender_id === me.id) {
       if (n.moderation_status === 'removed') nnote('mod-' + n.id, 'removed', 'تمت إزالة محتوى من رسائلك', 'خالف المحتوى قواعد وَصْل بعد مراجعة الإدارة.', { banner: true });
       else if (n.moderation_status === 'approved' && pendingOwn.has(n.id)) { pendingOwn.delete(n.id); nnote('mod-' + n.id, 'ok', 'تم اعتماد رسالتك', 'راجعت الإدارة المحتوى واعتمدته، وصار ظاهراً للطرف الآخر.'); }
     }
-    scheduleList();
+    const chat = chats.get(n.conversation_id);
+    if (chat?.last?.id === n.id) { chat.last = n; renderLists(); }
   } else if (t === 'DELETE') {
     const i = M.findIndex(x => x.id === o.id); if (i >= 0) { M.splice(i, 1); paint(true); }
-    scheduleList();
+    if (chats.get(o.conversation_id)?.last?.id === o.id) scheduleList();
   }
 }
 async function ensureProfiles(ids) {
@@ -4042,7 +4060,7 @@ $('form').onsubmit = async e => {
   if (error) { txt.value = body; syncSend(); updateMentionPicker(); return toast(fe(error), 'err'); }
   const mentionRows=getSelectedMentionRows(body,cid).map(x=>({...x,message_id:data.id}));
   if(mentionRows.length){const {error:mentionError}=await sb.from('wasl_message_mentions').insert(mentionRows);if(mentionError){console.warn('WASL mention save failed',mentionError.message);toast('أُرسلت الرسالة، لكن تعذّر تسجيل بعض الإشارات.','err');}}
-  selectedMentions.clear();hideMentionPicker();sendWASLMessagePush(data); setReply(null); if (cur?.id === cid && !M.some(x => x.id === data.id)) { M.push(data); appendMsg(data); } scheduleList();
+  selectedMentions.clear();hideMentionPicker();sendWASLMessagePush(data); setReply(null); if (cur?.id === cid && !M.some(x => x.id === data.id)) { M.push(data); appendMsg(data); } updateChatPreview(data, false);
 };
 let recTick = 0;
 async function startRec() {
@@ -4302,7 +4320,7 @@ function showFirstOpenInstallPrompt() {
 // لا تظهر نافذة التثبيت تلقائياً؛ يبقى خيار التثبيت متاحاً من الإعدادات.
 
 // ---------- mandatory app updates ----------
-const WASL_APP_VERSION = '2.18.10';;
+const WASL_APP_VERSION = '2.18.11';;
 let waslUpdateNotice = null, waslUpdateCheckBusy = false, waslAutoUpdateStarted = false;
 function waslVersionParts(v) { return String(v || '0').split('.').map(x => parseInt(x, 10) || 0); }
 function waslBuildVersionInfoCard() {
