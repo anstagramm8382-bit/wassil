@@ -5551,6 +5551,56 @@ $('forgotpw').onclick = openPasswordReset;
 </style>
 <script src="wasl-social.js"></script>
 <script src="wasl-instants.js"></script>
+
+<style id="wasl-mobile-overflow-fix-217">
+/* WASL 2.17.0 — mobile viewport and header overflow correction */
+@media (max-width: 640px) {
+  html, body { width:100%; max-width:100%; overflow-x:hidden; }
+  #app, #app #side, #app #side .panes, #app #side .pane,
+  #app #side .page, #app #side #p-feed, #app #side #feedList {
+    min-width:0; max-width:100%; box-sizing:border-box;
+  }
+  #app #side .topbar {
+    display:flex; align-items:center; gap:2px;
+    width:100%; max-width:100%; min-width:0;
+    box-sizing:border-box; padding-inline:5px; overflow:hidden;
+  }
+  #app #side .topbar > .ibtn {
+    flex:0 0 32px; width:32px; min-width:32px; max-width:32px;
+    height:36px; padding:0; margin:0; display:grid; place-items:center;
+    box-sizing:border-box;
+  }
+  #app #side .topbar > .ibtn .ic { width:21px; height:21px; }
+  #app #side .topbar > .brand {
+    flex:1 1 0%; min-width:0; max-width:100%;
+    gap:3px; justify-content:center; font-size:clamp(14px,4vw,17px);
+    white-space:nowrap; overflow:hidden;
+  }
+  #app #side .topbar > .brand img {
+    width:28px; height:28px; min-width:28px; flex:0 0 28px;
+  }
+  #app #side .topbar > .brand small {
+    font-size:9px; letter-spacing:2px;
+  }
+  #app #side .bnav {
+    width:100%; max-width:100%; box-sizing:border-box;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+  }
+  #app #side .bnav button { min-width:0; max-width:100%; overflow:hidden; }
+  #app #side .wf-post, #app #side .wf-compose,
+  #app #side .wf-video-wrap, #app #side .wf-video {
+    max-width:100%; box-sizing:border-box;
+  }
+  #app #side #feedList, #app #side #feedStories {
+    min-width:0; width:100%; max-width:100%; overflow-x:hidden;
+  }
+  #app #side #feedStories .story-strip {
+    width:100%; max-width:100%; box-sizing:border-box;
+    overflow-x:auto; overscroll-behavior-x:contain;
+  }
+}
+</style>
+
 </body>
 </html>
 
